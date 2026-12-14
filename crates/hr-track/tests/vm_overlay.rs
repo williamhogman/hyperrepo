@@ -115,7 +115,7 @@ mod linux {
     /// file and the top-level directories.
     fn overlay(label: &str, lower_tree: &BTreeMap<P, Node>, options: &str) -> Overlay {
         let name = unique(label);
-        let data = PathBuf::from("/var/lib/hyperrepo/p5-track").join(&name);
+        let data = hr_testkit::test_data_dir("p5-track").join(&name);
         let point = PathBuf::from(format!("/tmp/hr-p5-track-{name}"));
         let mut cleanup = Cleanup::new();
         cleanup.tree(&data);
@@ -283,7 +283,7 @@ mod linux {
     /// root, and the first answer is `/`.
     pub(super) fn first_lookup_sets_the_origin() {
         let name = unique("origin");
-        let data = PathBuf::from("/var/lib/hyperrepo/p5-track").join(&name);
+        let data = hr_testkit::test_data_dir("p5-track").join(&name);
         let point = PathBuf::from(format!("/tmp/hr-p5-track-{name}"));
         let mut cleanup = Cleanup::new();
         cleanup.tree(&data);

@@ -78,9 +78,6 @@ mod linux {
         text, unmount_and_remove,
     };
 
-    /// Where this suite keeps data in the VM.
-    const DATA: &str = "/var/lib/hyperrepo/p9-background";
-
     /// The read-only fixtures of the VM.
     const MONO: &str = "/var/lib/hyperrepo/mono.git";
     const PLAIN: &str = "/var/lib/hyperrepo/plain";
@@ -320,8 +317,8 @@ mod linux {
                 );
             }
             let unique = format!("{name}-{}", std::process::id());
-            let data = PathBuf::from(DATA).join(&unique);
-            let mounts = PathBuf::from(format!("/tmp/hr-p9-background-{unique}"));
+            let data = hr_testkit::test_data_dir("p9-background").join(&unique);
+            let mounts = hr_testkit::test_mount_root(&format!("hr-p9-background-{unique}"), &data);
             unmount_and_remove(&mounts, &data);
             let before = MountTable::snapshot();
             std::fs::create_dir_all(&data).unwrap();

@@ -80,6 +80,8 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod init;
+
 use std::ffi::OsString;
 use std::fmt::Write as _;
 use std::io::Write;
@@ -119,15 +121,20 @@ pub enum Command {
     Eject(WorktreeRef, PathBuf),
     /// `holder-args`: print `hr_api::Config::holder_args`. No agent.
     HolderArgs,
-    /// `salvage <worktree id> <dest>`: no agent.
-    Salvage(WorktreeId, PathBuf),
+    /// `salvage <worktree> <dest>`: no agent. Accepts a ULID id (works
+    /// even when record metadata is damaged), path, or name.
+    Salvage(WorktreeRef, PathBuf),
+    /// `init`: generate a local single-node `config.toml`. No agent, no
+    /// existing configuration.
+    Init(init::InitRequest),
     /// `help`, `--help`, `-h`: print [`USAGE`]. No agent, no
     /// configuration.
     Help,
 }
 
 /// Every command the parser knows, in the order of [`USAGE`].
-pub const COMMANDS: [&str; 16] = [
+pub const COMMANDS: [&str; 17] = [
+    "init",
     "create",
     "remove",
     "fork",
@@ -150,6 +157,9 @@ pub const COMMANDS: [&str; 16] = [
 pub const USAGE: &str = "\
 usage: hr [--config <file>] [--json] <command>
 
+  init [--repo <path|url>] [--root <dir>] [--run-dir <dir>] [--listen <addr>]
+       [--name <repo>] [--ref <ref>] [--rootless] [--force]
+                                 generate a local single-node config.toml
   create --base <ref|commit> [--branch <b>] [--link <path>] [<name>]
                                  make a worktree; prints its path
   remove [--force] <worktree>    remove a worktree; refused while it holds work
@@ -166,7 +176,7 @@ usage: hr [--config <file>] [--json] <command>
   hello                          versions, tier and whether the server answers
   shutdown                       stop the agent in order (root)
   eject <worktree> <dest>        a plain stock checkout of a worktree
-  salvage <worktree id> <dest>   copy changed files out with nothing running
+  salvage <worktree> <dest>      copy changed files out with nothing running
   holder-args                    the command line of hr-holder
   help                           this text
 
@@ -233,8 +243,13 @@ impl Rest {
     fn split(args: &[String], valued: &[&str]) -> Result<Rest, CliError> {
         let mut rest = Rest { flags: Vec::new(), values: Vec::new(), positional: Vec::new() };
         let mut iter = args.iter();
+        let mut positional_only = false;
         while let Some(arg) = iter.next() {
-            if valued.contains(&arg.as_str()) {
+            if positional_only {
+                rest.positional.push(arg.clone());
+            } else if arg == "--" {
+                positional_only = true;
+            } else if valued.contains(&arg.as_str()) {
                 let value =
                     iter.next().ok_or_else(|| CliError::Usage(format!("{arg} needs a value")))?;
                 rest.values.push((arg.clone(), value.clone()));
@@ -306,6 +321,23 @@ pub fn parse(args: &[String]) -> Result<Invocation, CliError> {
         return Ok(Invocation { config, json, command: Command::Help });
     }
     let command = match name {
+        "init" => {
+            let rest = Rest::split(
+                args,
+                &["--repo", "--root", "--run-dir", "--listen", "--name", "--ref"],
+            )?;
+            rest.check(name, &["--rootless", "--force"], 0)?;
+            Command::Init(init::InitRequest {
+                repo: rest.value("--repo"),
+                root: rest.value("--root").map(PathBuf::from),
+                run_dir: rest.value("--run-dir").map(PathBuf::from),
+                listen: rest.value("--listen"),
+                name: rest.value("--name"),
+                git_ref: rest.value("--ref"),
+                rootless: rest.flag("--rootless"),
+                force: rest.flag("--force"),
+            })
+        }
         "create" => {
             let rest = Rest::split(args, &["--base", "--branch", "--link"])?;
             rest.check(name, &[], 1)?;
@@ -369,11 +401,10 @@ pub fn parse(args: &[String]) -> Result<Invocation, CliError> {
         "salvage" => {
             let rest = Rest::split(args, &[])?;
             rest.check(name, &[], 2)?;
-            let id = rest
-                .required(name, 0, "a worktree id")?
-                .parse()
-                .map_err(|error| CliError::Usage(format!("hr salvage: {error}")))?;
-            Command::Salvage(id, PathBuf::from(rest.required(name, 1, "a destination")?))
+            Command::Salvage(
+                worktree_ref(rest.required(name, 0, "a worktree")?),
+                PathBuf::from(rest.required(name, 1, "a destination")?),
+            )
         }
         "detach" | "list" | "doctor" | "stats" | "hello" | "shutdown" => {
             Rest::split(args, &[])?.check(name, &[], 0)?;
@@ -700,6 +731,7 @@ impl StatusReport {
         serde_json::json!({
             "status": {
                 "clean": self.clean(),
+                "dirty": !self.clean(),
                 "trusted": self.trusted(),
                 "doubts": self.doubts,
                 "dir": self.dir,
@@ -936,16 +968,43 @@ pub fn execute(
             };
             print(json, io, (text + "\n").as_bytes(), 0)
         }
-        Command::Salvage(id, dest) => {
+        Command::Init(request) => {
+            match init::run(request, invocation.config.as_deref(), git, cwd) {
+                Ok(report) if json => {
+                    let text = report.json().to_string() + "\n";
+                    print(json, io, text.as_bytes(), 0)
+                }
+                Ok(report) => print(json, io, report.render_text().as_bytes(), 0),
+                Err(error) => fail_with(json, io, &error),
+            }
+        }
+        Command::Salvage(worktree, dest) => {
             let volume = VolumeLayout::of_volume(&config.volume.path);
             let dest = absolute(cwd, dest);
-            match hr_worktree::lifecycle::salvage(&volume, *id, &dest) {
-                Ok(files) if json => {
-                    let text = serde_json::json!({ "salvaged": { "files": files, "dest": dest } })
-                        .to_string();
+            let id = match worktree {
+                WorktreeRef::Id(id) => Ok(*id),
+                other => hr_worktree::lifecycle::find_record(
+                    &volume,
+                    &config.node.slot_root,
+                    &absolute_ref(cwd, other),
+                )
+                .map(|record| record.id),
+            };
+            match id
+                .and_then(|id| hr_worktree::lifecycle::salvage(&volume, id, &dest).map(|n| (id, n)))
+            {
+                Ok((id, files)) if json => {
+                    let text = serde_json::json!({
+                        "salvaged": {
+                            "worktree_id": id.to_string(),
+                            "files": files,
+                            "dest": dest,
+                        }
+                    })
+                    .to_string();
                     print(json, io, (text + "\n").as_bytes(), 0)
                 }
-                Ok(files) => {
+                Ok((_id, files)) => {
                     let text = format!("{files} files copied to {}\n", dest.display());
                     print(json, io, text.as_bytes(), 0)
                 }
@@ -996,7 +1055,15 @@ mod tests {
         ));
         assert!(matches!(
             parse_line("salvage 01ARZ3NDEKTSV4RRFFQ69G5FAV /tmp/out").unwrap().command,
-            Command::Salvage(_, _)
+            Command::Salvage(WorktreeRef::Id(_), _)
+        ));
+        assert!(matches!(
+            parse_line("salvage -- worker-1 /tmp/out").unwrap().command,
+            Command::Salvage(WorktreeRef::Name(ref n), _) if n == "worker-1"
+        ));
+        assert!(matches!(
+            parse_line("--json init --repo /tmp/demo --rootless --force").unwrap().command,
+            Command::Init(ref req) if req.rootless && req.force && req.repo.as_deref() == Some("/tmp/demo")
         ));
     }
 
@@ -1060,7 +1127,7 @@ mod tests {
             "remove",
             "remove --forse x",
             "list extra",
-            "salvage not-an-id /tmp",
+            "salvage only-one",
             "frobnicate",
             "--config",
         ] {
@@ -1434,8 +1501,8 @@ mod tests {
         let document: serde_json::Value = serde_json::from_str(&out).unwrap();
         let status = &document["status"];
         assert_eq!(
-            (status["clean"].as_bool(), status["trusted"].as_bool()),
-            (Some(false), Some(true))
+            (status["clean"].as_bool(), status["dirty"].as_bool(), status["trusted"].as_bool()),
+            (Some(false), Some(true), Some(true))
         );
         assert_eq!(status["entries"].as_array().unwrap().len(), 2);
         assert_eq!(status["dir"], "/hr/wt/s007");

@@ -18,13 +18,14 @@ fn main() -> ExitCode {
         Ok(invocation) => invocation,
         Err(error) => return ExitCode::from(fail_with(json_wanted, &mut io, &error)),
     };
-    // Help needs no configuration and no agent.
-    if invocation.command == hr_cli::Command::Help {
+    // Help and init need no existing configuration and no agent.
+    if matches!(invocation.command, hr_cli::Command::Help | hr_cli::Command::Init(_)) {
+        let cwd = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("/"));
         return ExitCode::from(execute(
             &invocation,
             &Config::default(),
             &SystemGit::new(std::path::Path::new("git")),
-            std::path::Path::new("/"),
+            &cwd,
             &mut io,
         ));
     }

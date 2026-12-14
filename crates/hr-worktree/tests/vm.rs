@@ -78,9 +78,6 @@ mod linux {
         Git, Repo, commit_of, import_trees, path_of, quiet_hook, small_repo, text,
     };
 
-    /// Where this package keeps data in the VM.
-    const DATA: &str = "/var/lib/hyperrepo/p6-worktree";
-
     /// The owner of the fixture's worktrees on real root: the default
     /// of the configuration.
     const WANTED: (u32, u32) = (1000, 1000);
@@ -293,8 +290,8 @@ mod linux {
                 return None;
             }
             let unique = format!("{name}-{}", std::process::id());
-            let data = PathBuf::from(DATA).join(&unique);
-            let mounts = PathBuf::from(format!("/tmp/hr-p6-worktree-{unique}"));
+            let data = hr_testkit::test_data_dir("p6-worktree").join(&unique);
+            let mounts = hr_testkit::test_mount_root(&format!("hr-p6-worktree-{unique}"), &data);
             cleanup(&mounts, &data);
             let before = MountTable::snapshot();
             std::fs::create_dir_all(&data).unwrap();
@@ -2043,8 +2040,8 @@ mod linux {
         let meta = std::fs::metadata(plain).unwrap();
         let view = View { contract: 1, uid: meta.uid(), gid: meta.gid() };
         let unique = format!("mono-{}", std::process::id());
-        let data = PathBuf::from(DATA).join(&unique);
-        let mounts = PathBuf::from(format!("/tmp/hr-p6-worktree-{unique}"));
+        let data = hr_testkit::test_data_dir("p6-worktree").join(&unique);
+        let mounts = hr_testkit::test_mount_root(&format!("hr-p6-worktree-{unique}"), &data);
         cleanup(&mounts, &data);
         let before = MountTable::snapshot();
         std::fs::create_dir_all(&data).unwrap();

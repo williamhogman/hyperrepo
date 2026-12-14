@@ -36,11 +36,104 @@
 pub mod mounts;
 pub mod privilege;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub use hr_oracle::fixture::{FixtureConfig, FixtureInfo, generate as generate_fixture};
 pub use hr_oracle::gitenv::GitEnv;
 pub use hr_oracle::tmp::TempDir;
+
+/// A writable directory for a Linux overlay/FUSE test suite's upper
+/// layers and state.
+///
+/// Order of preference:
+/// 1. `$HR_TEST_DATA_DIR/<suite>` when set and non-empty;
+/// 2. `/var/lib/hyperrepo/<suite>` when `/var/lib/hyperrepo` can be
+///    created and written (privileged VM rigs);
+/// 3. `/var/tmp/hr-test/<suite>` when `/var/tmp` is writable (persistent
+///    local filesystem that supports `user.overlay.*` xattrs in rootless
+///    user namespaces);
+/// 4. `<temp_dir>/hr-test/<suite>` as a last resort.
+#[must_use]
+pub fn test_data_dir(suite: &str) -> PathBuf {
+    if let Some(root) = std::env::var_os("HR_TEST_DATA_DIR")
+        && !root.is_empty()
+    {
+        return PathBuf::from(root).join(suite);
+    }
+    let privileged = Path::new("/var/lib/hyperrepo").join(suite);
+    if can_use_dir(&privileged) {
+        return privileged;
+    }
+    let var_tmp = Path::new("/var/tmp/hr-test").join(suite);
+    if can_use_dir(&var_tmp) {
+        return var_tmp;
+    }
+    std::env::temp_dir().join("hr-test").join(suite)
+}
+
+/// A writable mount root for a Linux overlay/FUSE test suite that lives
+/// on a different file system from `data_dir` when one is available.
+///
+/// `Mounter::upper_in_use` requires `run_dir` (`elsewhere`) to be on a
+/// different mount from the volume's `upper` directory. On hosts where
+/// `/tmp` is `tmpfs`, `/tmp/<name>` is used directly; on hosts where `/tmp`
+/// shares the root ext4 partition with `data_dir`, `$XDG_RUNTIME_DIR`,
+/// `/dev/shm`, or `/run` (each `tmpfs`) is chosen instead.
+#[must_use]
+pub fn test_mount_root(name: &str, data_dir: &Path) -> PathBuf {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let data_dev = existing_dev(data_dir);
+        let mut candidates: Vec<PathBuf> = vec![PathBuf::from("/tmp")];
+        if let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR")
+            && !runtime.is_empty()
+        {
+            candidates.push(PathBuf::from(runtime));
+        }
+        candidates.push(PathBuf::from("/dev/shm"));
+        candidates.push(PathBuf::from("/run"));
+        if let Some(dev) = data_dev {
+            for base in &candidates {
+                if let Ok(meta) = std::fs::metadata(base)
+                    && meta.dev() != dev
+                {
+                    let candidate = base.join(name);
+                    if can_use_dir(&candidate) {
+                        let _ = std::fs::remove_dir(&candidate);
+                        return candidate;
+                    }
+                }
+            }
+        }
+    }
+    let _ = data_dir;
+    PathBuf::from("/tmp").join(name)
+}
+
+#[cfg(unix)]
+fn existing_dev(path: &Path) -> Option<u64> {
+    use std::os::unix::fs::MetadataExt;
+    for ancestor in path.ancestors() {
+        if let Ok(meta) = std::fs::metadata(ancestor) {
+            return Some(meta.dev());
+        }
+    }
+    None
+}
+
+fn can_use_dir(dir: &Path) -> bool {
+    if std::fs::create_dir_all(dir).is_err() {
+        return false;
+    }
+    let probe = dir.join(format!(".write-probe-{}", std::process::id()));
+    if std::fs::File::create(&probe).is_ok() {
+        let _ = std::fs::remove_file(&probe);
+        true
+    } else {
+        false
+    }
+}
 
 /// Assert that a directory tree holds no file: a test's last line for
 /// "nothing leaked into the working directory".

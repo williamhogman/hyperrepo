@@ -157,7 +157,7 @@ mod linux {
     impl Pair {
         fn new(label: &str, source: &Source, setup: Setup) -> Pair {
             let name = unique(label);
-            let data = PathBuf::from("/var/lib/hyperrepo/p5-track").join(&name);
+            let data = hr_testkit::test_data_dir("p5-track").join(&name);
             let mount_root = PathBuf::from(format!("/tmp/hr-p5-track-{name}"));
             let mut cleanup = Cleanup::new();
             cleanup.tree(&data);
