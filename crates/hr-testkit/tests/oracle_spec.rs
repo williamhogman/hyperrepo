@@ -325,7 +325,8 @@ exec "$here/hr-answers" "$@"
             let mut path = OsString::from(&bin);
             path.push(":");
             path.push(&oracle);
-            path.push(":/usr/bin:/bin");
+            path.push(":");
+            path.push(std::env::var_os("PATH").unwrap_or_else(|| OsString::from("/usr/bin:/bin")));
             let spec = CommandSpec::from_file(&oracle.join("hyperrepo.toml")).unwrap();
             Stack { dir, path, spec }
         }

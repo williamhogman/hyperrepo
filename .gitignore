@@ -3,3 +3,5 @@ target/
 *.swp
 /.scratch/
 /bench/results/raw/
+/result
+/result-*
