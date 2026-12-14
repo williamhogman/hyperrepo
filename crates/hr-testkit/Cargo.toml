@@ -1,0 +1,29 @@
+[package]
+name = "hr-testkit"
+description = "Shared test support: the hermetic git environment and fixture generator of the oracle, privilege detection, mount helpers with cleanup, the oracle's provider for hyperrepo worktrees, and the workspace gates for dependency walls and git write sites. A dev-dependency only."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_testkit"
+path = "src/lib.rs"
+
+[dependencies]
+# The hermetic git environment, the seeded fixture generator and the
+# temporary directory: one implementation of "hermetic" in the workspace.
+# The only dependency: a crate that wants privilege detection or a mount
+# guard in its tests must not get gix, tonic or tokio with it.
+hr-oracle = { path = "../hr-oracle" }
+
+[dev-dependencies]
+# The walls gate reads `cargo metadata` output.
+serde_json.workspace = true
+# The walls gate reads its table, `walls.toml`.
+toml.workspace = true
+# Typed rows of the walls table.
+serde.workspace = true
+
+[lints]
+workspace = true

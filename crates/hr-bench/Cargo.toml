@@ -1,0 +1,43 @@
+[package]
+name = "hr-bench"
+description = "The benchmark harness: results with control arms, the RESULT line and JSON forms, the budgets.toml reader and the gate, and the reference workloads."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_bench"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hr-bench"
+path = "src/main.rs"
+
+[dependencies]
+# Counter names and the error taxonomy.
+hr-common = { path = "../hr-common" }
+# The agent client (`hr stats`), configuration and the event log reader:
+# budgets read the product's own telemetry.
+hr-api = { path = "../hr-api" }
+# The trace2 reducer, which has one home (crates/hr-testkit/walls.toml):
+# git's own counts (lstat, content reads, index writes) come from it.
+hr-oracle = { path = "../hr-oracle" }
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# Error context in the binary.
+anyhow.workspace = true
+# Results and budgets are serialized.
+serde.workspace = true
+# Results are JSON.
+serde_json.workspace = true
+# budgets.toml.
+toml.workspace = true
+
+[dev-dependencies]
+# Privilege detection for the tests that need the Linux VM, and the
+# hermetic fixture repository and scratch directory.
+hr-testkit = { path = "../hr-testkit" }
+
+[lints]
+workspace = true

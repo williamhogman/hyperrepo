@@ -1,0 +1,13 @@
+#!/bin/sh
+# Plays a git that does not end when it is told to: it ignores SIGTERM,
+# and so does every process it starts. For the test of what the server
+# does with a git that is still there after its grace. Once it ignores
+# the signal it creates the file its second argument names, so that the
+# test can tell a git that was told before it got this far.
+trap '' TERM
+if [ -n "$2" ]; then
+    : > "$2"
+fi
+while :; do
+    sleep 1
+done

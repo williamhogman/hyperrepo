@@ -1,0 +1,53 @@
+#!/bin/sh
+# Stand-in for strace in the harness's own tests, so that they run where
+# strace does not exist. It runs the command and writes, in strace's own
+# formats, counts that depend only on the files on disk:
+#
+#   -c            100 calls plus one per file of $HR_BENCH_WORKTREE
+#   -e trace=...  one successful openat with O_DIRECTORY per directory of
+#                 the working directory, the gitdir left out
+#   -p <pid>      says it attached, waits for SIGINT, reports 40 calls
+mode=count
+out=
+pid=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -f | -c | -qq) shift ;;
+        -e) mode=openat; shift 2 ;;
+        -o) out=$2; shift 2 ;;
+        -p) pid=$2; shift 2 ;;
+        --) shift; break ;;
+        *) break ;;
+    esac
+done
+summary() {
+    {
+        echo '% time     seconds  usecs/call     calls    errors syscall'
+        echo '------ ----------- ----------- --------- --------- ----------------'
+        printf '100.00    0.000100           1 %9d           openat\n' "$1"
+        echo '------ ----------- ----------- --------- --------- ----------------'
+        printf '100.00    0.000100           1 %9d           total\n' "$1"
+    } >"$out"
+}
+if [ -n "$pid" ]; then
+    trap 'summary 40; exit 0' INT TERM
+    echo "strace: Process $pid attached" >&2
+    while :; do
+        sleep 1 &
+        wait $!
+    done
+fi
+"$@"
+status=$?
+if [ "$mode" = openat ]; then
+    find . -type d -not -path './.git' -not -path './.git/*' | while read -r dir; do
+        printf '7 openat(AT_FDCWD, "%s", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3\n' "${dir#./}"
+    done >"$out"
+else
+    files=0
+    if [ -n "${HR_BENCH_WORKTREE:-}" ]; then
+        files=$(find "$HR_BENCH_WORKTREE" -type f | wc -l)
+    fi
+    summary $((100 + files))
+fi
+exit "$status"

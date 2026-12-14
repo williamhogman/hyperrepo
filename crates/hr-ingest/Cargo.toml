@@ -1,0 +1,49 @@
+[package]
+name = "hr-ingest"
+description = "Reads a git repository in process and fills an hr-store with the tree records and blob content a mount needs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_ingest"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hr-ingest"
+path = "src/main.rs"
+
+[dependencies]
+# Object ids, modes, tree entry views, git's tree order and the LFS
+# pointer rules.
+hr-core = { path = "../hr-core" }
+# The destination: tree records and blob frames.
+hr-store = { path = "../hr-store" }
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# Reads the git object database in process: 1.8 times `git cat-file
+# --batch` on one core and no subprocess per object (store-formats spike).
+# Default features are off; what is on:
+# - `sha1`: the object format of the repositories ingest reads. Also
+#   gives the collision-detecting hasher commits and trees are checked
+#   with, as git itself does.
+# - `parallel`: makes object database handles sendable to worker threads,
+#   which share the mapped packs.
+# Left off on purpose: `revision` (ingest takes commit ids; its callers
+# resolve refs), the pack-cache features (the spike measured no gain from a 256 MiB delta
+# cache), every network, worktree, attribute and status feature, and the
+# zlib-ng backend (needs a C compiler; the pure-Rust zlib-rs is the
+# default).
+gix = { version = "0.90", default-features = false, features = ["sha1", "parallel"] }
+
+[dev-dependencies]
+# Property tests against a model built from stock git's own listings
+# (R-TEST-PROPERTIES-OVER-EXAMPLES). Default features are off: no fork or
+# timeout support, so no extra processes.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+# SHA-256 of hand-made LFS objects in the fixtures.
+sha2.workspace = true
+
+[lints]
+workspace = true

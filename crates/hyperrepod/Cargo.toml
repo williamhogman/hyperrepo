@@ -1,0 +1,50 @@
+[package]
+name = "hyperrepod"
+description = "The node agent: owns worktree lifecycle and change tracking, serves the control socket and the fsmonitor hook, watches refs, keeps pinned refs present and pre-warmed, bakes index templates and reaps removed worktrees."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hyperrepod"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hyperrepod"
+path = "src/main.rs"
+
+[dependencies]
+# Object ids.
+hr-core = { path = "../hr-core" }
+# Tree records, read-only: native indexes and the base directories of
+# rule 3.
+hr-store = { path = "../hr-store" }
+# Identities, the token, the control frame, counters, layout, the clock.
+hr-common = { path = "../hr-common" }
+# Configuration, control messages of both sockets, events.
+hr-api = { path = "../hr-api" }
+# The answer rules, the upper reader and the seen set.
+hr-track = { path = "../hr-track" }
+# Worktree lifecycle.
+hr-worktree = { path = "../hr-worktree" }
+# The server calls the agent makes itself: resolve, ref watch, lease.
+# Everything that writes the store goes through snapfs instead.
+hr-fetch = { path = "../hr-fetch" }
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# Error context in the binary.
+anyhow.workspace = true
+# The small fields of an event are JSON values (`hr_api::Event::fields`).
+serde_json.workspace = true
+# `getsockopt(SO_PEERCRED)` for the caller's identity and
+# `clock_gettime(CLOCK_BOOTTIME)` for the system clock: std has neither.
+libc.workspace = true
+
+[dev-dependencies]
+# Privilege detection, the mount leak check and the hermetic git
+# environment of the tests that run stock git and the VM suite.
+hr-testkit = { path = "../hr-testkit" }
+
+[lints]
+workspace = true

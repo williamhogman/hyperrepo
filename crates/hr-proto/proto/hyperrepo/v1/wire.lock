@@ -1,0 +1,83 @@
+# Every field, enum value and method of hyperrepo.v1. Written by
+# HR_PROTO_BLESS=1 cargo test -p hr-proto --test wire_lock, which only adds.
+enum hyperrepo.v1.IngestState.INGEST_STATE_INGESTED = 1
+enum hyperrepo.v1.IngestState.INGEST_STATE_PENDING = 2
+enum hyperrepo.v1.IngestState.INGEST_STATE_REFUSED = 4
+enum hyperrepo.v1.IngestState.INGEST_STATE_UNKNOWN = 3
+enum hyperrepo.v1.IngestState.INGEST_STATE_UNSPECIFIED = 0
+enum hyperrepo.v1.LeaseState.LEASE_STATE_GRANTED = 1
+enum hyperrepo.v1.LeaseState.LEASE_STATE_UNKNOWN_COMMIT = 2
+enum hyperrepo.v1.LeaseState.LEASE_STATE_UNSPECIFIED = 0
+enum hyperrepo.v1.SegmentMode.SEGMENT_MODE_CHECKPOINT = 2
+enum hyperrepo.v1.SegmentMode.SEGMENT_MODE_DELTA = 1
+enum hyperrepo.v1.SegmentMode.SEGMENT_MODE_UNSPECIFIED = 0
+field hyperrepo.v1.BlobBatch.batch_id = 2 Optional Uint64
+field hyperrepo.v1.BlobBatch.blob_oids = 3 Optional Bytes
+field hyperrepo.v1.BlobBatch.lfs_ids = 4 Optional Bytes
+field hyperrepo.v1.BlobBatch.repository = 1 Optional String
+field hyperrepo.v1.BlobChunk.batch_id = 1 Optional Uint64
+field hyperrepo.v1.BlobChunk.frames = 2 Optional Bytes
+field hyperrepo.v1.BlobChunk.last = 5 Optional Bool
+field hyperrepo.v1.BlobChunk.missing_blob_oids = 3 Optional Bytes
+field hyperrepo.v1.BlobChunk.missing_lfs_ids = 4 Optional Bytes
+field hyperrepo.v1.GetSegmentsRequest.have_roots = 3 Optional Bytes
+field hyperrepo.v1.GetSegmentsRequest.mode = 4 Optional Enum .hyperrepo.v1.SegmentMode
+field hyperrepo.v1.GetSegmentsRequest.offset = 5 Optional Uint64
+field hyperrepo.v1.GetSegmentsRequest.repository = 1 Optional String
+field hyperrepo.v1.GetSegmentsRequest.root_tree = 2 Optional Bytes
+field hyperrepo.v1.GetSegmentsRequest.stream_id = 6 Optional Bytes
+field hyperrepo.v1.GetTreesRequest.commit = 4 Optional Bytes
+field hyperrepo.v1.GetTreesRequest.have_roots = 3 Optional Bytes
+field hyperrepo.v1.GetTreesRequest.repository = 1 Optional String
+field hyperrepo.v1.GetTreesRequest.root_tree = 2 Optional Bytes
+field hyperrepo.v1.LeaseGrant.commit = 1 Optional Bytes
+field hyperrepo.v1.LeaseGrant.kept_until_unix_secs = 3 Optional Uint64
+field hyperrepo.v1.LeaseGrant.state = 2 Optional Enum .hyperrepo.v1.LeaseState
+field hyperrepo.v1.LeaseRequest.commits = 3 Optional Bytes
+field hyperrepo.v1.LeaseRequest.duration_secs = 4 Optional Uint64
+field hyperrepo.v1.LeaseRequest.node = 2 Optional String
+field hyperrepo.v1.LeaseRequest.repository = 1 Optional String
+field hyperrepo.v1.LeaseResponse.grants = 1 Repeated Message .hyperrepo.v1.LeaseGrant
+field hyperrepo.v1.RefEvent.cursor = 1 Optional Uint64
+field hyperrepo.v1.RefEvent.ingested_unix_ms = 6 Optional Uint64
+field hyperrepo.v1.RefEvent.new_commit = 4 Optional Bytes
+field hyperrepo.v1.RefEvent.old_commit = 3 Optional Bytes
+field hyperrepo.v1.RefEvent.ref = 2 Optional String
+field hyperrepo.v1.RefEvent.reset = 7 Optional Bool
+field hyperrepo.v1.RefEvent.root_tree = 5 Optional Bytes
+field hyperrepo.v1.ResolveRefRequest.commits = 3 Optional Bytes
+field hyperrepo.v1.ResolveRefRequest.ingest = 4 Optional Bool
+field hyperrepo.v1.ResolveRefRequest.refs = 2 Repeated String
+field hyperrepo.v1.ResolveRefRequest.repository = 1 Optional String
+field hyperrepo.v1.ResolveRefResponse.items = 2 Repeated Message .hyperrepo.v1.Resolved
+field hyperrepo.v1.ResolveRefResponse.server = 1 Optional Message .hyperrepo.v1.ServerInfo
+field hyperrepo.v1.Resolved.commit = 2 Optional Bytes
+field hyperrepo.v1.Resolved.ref = 1 Optional String
+field hyperrepo.v1.Resolved.refusal = 5 Optional String
+field hyperrepo.v1.Resolved.root_tree = 3 Optional Bytes
+field hyperrepo.v1.Resolved.state = 4 Optional Enum .hyperrepo.v1.IngestState
+field hyperrepo.v1.SegmentChunk.begin = 3 Optional Message .hyperrepo.v1.SegmentsBegin oneof=part
+field hyperrepo.v1.SegmentChunk.done = 2 Optional Message .hyperrepo.v1.SegmentsDone oneof=part
+field hyperrepo.v1.SegmentChunk.frames = 1 Optional Bytes oneof=part
+field hyperrepo.v1.SegmentsBegin.stream_id = 1 Optional Bytes
+field hyperrepo.v1.SegmentsDone.bytes = 2 Optional Uint64
+field hyperrepo.v1.SegmentsDone.frames = 1 Optional Uint64
+field hyperrepo.v1.ServerInfo.mirror_url = 3 Optional String
+field hyperrepo.v1.ServerInfo.protocol_version = 1 Optional Uint32
+field hyperrepo.v1.ServerInfo.server_version = 4 Optional String
+field hyperrepo.v1.ServerInfo.store_format_version = 2 Optional Uint32
+field hyperrepo.v1.TreeChunk.aux_frames = 2 Optional Bytes oneof=part
+field hyperrepo.v1.TreeChunk.done = 3 Optional Message .hyperrepo.v1.TreesDone oneof=part
+field hyperrepo.v1.TreeChunk.trees = 1 Optional Message .hyperrepo.v1.TreeRecords oneof=part
+field hyperrepo.v1.TreeRecords.records = 1 Repeated Bytes
+field hyperrepo.v1.TreesDone.aux_blobs = 2 Optional Uint64
+field hyperrepo.v1.TreesDone.records = 1 Optional Uint64
+field hyperrepo.v1.WatchRefsRequest.cursor = 3 Optional Uint64
+field hyperrepo.v1.WatchRefsRequest.patterns = 2 Repeated String
+field hyperrepo.v1.WatchRefsRequest.repository = 1 Optional String
+rpc hyperrepo.v1.Hyperrepo.GetBlobs(stream .hyperrepo.v1.BlobBatch) returns (stream .hyperrepo.v1.BlobChunk)
+rpc hyperrepo.v1.Hyperrepo.GetSegments(.hyperrepo.v1.GetSegmentsRequest) returns (stream .hyperrepo.v1.SegmentChunk)
+rpc hyperrepo.v1.Hyperrepo.GetTrees(.hyperrepo.v1.GetTreesRequest) returns (stream .hyperrepo.v1.TreeChunk)
+rpc hyperrepo.v1.Hyperrepo.Lease(.hyperrepo.v1.LeaseRequest) returns (.hyperrepo.v1.LeaseResponse)
+rpc hyperrepo.v1.Hyperrepo.ResolveRef(.hyperrepo.v1.ResolveRefRequest) returns (.hyperrepo.v1.ResolveRefResponse)
+rpc hyperrepo.v1.Hyperrepo.WatchRefs(.hyperrepo.v1.WatchRefsRequest) returns (stream .hyperrepo.v1.RefEvent)

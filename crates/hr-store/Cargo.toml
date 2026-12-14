@@ -1,0 +1,47 @@
+[package]
+name = "hr-store"
+description = "The node-local and server-local persistent store: tree records by git tree oid and blob content by id, as immutable checksummed files read through mmap."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_store"
+path = "src/lib.rs"
+
+[dependencies]
+# Object ids, modes, tree entry views and git's tree order. The only
+# workspace crate this one may depend on (R-ENG-DEPENDENCY-WALLS).
+hr-core = { path = "../hr-core" }
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# mmap(2) and munmap(2) for run and segment readers. std has no mmap.
+libc.workspace = true
+# SHA-256 of LFS content, to verify it against its id before storing it.
+sha2.workspace = true
+# SHA-1 of git blobs and trees, to verify them against their oid. Version
+# 0.11 detects the x86 SHA and the ARMv8 SHA1 instructions at run time
+# (0.10 has no ARM path without a C toolchain: 1.1 GB/s against 3 GB/s on
+# the review's arm64 machine). The same version hr-index declares.
+sha1 = { version = "0.11", default-features = false }
+# xxh3-64 checksums of records, frames and indexes: detects damaged bytes
+# at about 10 GB/s, so a read pays almost nothing. Not a security hash;
+# content addresses stay SHA-1 and SHA-256. Pure Rust, no dependencies.
+xxhash-rust = { version = "0.8", default-features = false, features = ["xxh3"] }
+# zstd frames in blob segments. The thin safe binding to libzstd, without
+# legacy formats or the dictionary builder: decoding straight into a caller
+# buffer needs the context API, which the higher-level `zstd` crate hides.
+zstd-safe = { version = "7", default-features = false, features = ["std"] }
+# The set of live runs is one Arc that readers load without a lock and
+# without writing to a shared cache line; std has only RwLock<Arc<_>>, which
+# makes every lookup contend on the lock word. No dependencies.
+arc-swap = "1"
+
+[dev-dependencies]
+# Property tests against in-memory models (R-TEST-PROPERTIES-OVER-EXAMPLES).
+# Default features are off: no fork or timeout support, so no extra processes.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,30 @@
+[package]
+name = "hr-fuse"
+description = "The FUSE session of a node: the kernel wire format, INIT negotiation, the owned transport, the node table memory, the descriptor holder and its handover protocol, a fake kernel, and the hr-holder binary. Links no store, no network client and no serialization framework."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_fuse"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hr-holder"
+path = "src/bin/hr-holder.rs"
+
+[dependencies]
+# Counters, the error taxonomy and the run layout. The only workspace
+# crate the holder links, as for the hook.
+hr-common = { path = "../hr-common" }
+# Typed error enums.
+thiserror.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# /dev/fuse, mount(2), the clone ioctl, memfd, mmap and SCM_RIGHTS: std has
+# none of them.
+libc.workspace = true
+
+[lints]
+workspace = true

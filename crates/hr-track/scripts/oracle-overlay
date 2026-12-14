@@ -1,0 +1,64 @@
+#!/bin/bash
+# The create and remove snippets of scripts/oracle-provider.toml.
+set -u
+S="$HR_ORACLE_SCRATCH"
+W="$HR_ORACLE_WORKTREE"
+D="/var/lib/hyperrepo/p5-track/oracle-$(printf %s "$S" | cksum | cut -d' ' -f1)"
+ID=38E8PQ8WK1CDNJTXKD5NT6AWVM
+
+case "${1:-}" in
+create)
+    set -e
+    mkdir -p "$D"/{upper,work,state} "$W"
+    # For the caller's cleanup, should the oracle be killed.
+    echo "$D" > "$S/data-dir"
+    # The contract of the plain provider, made by stock git in a seed
+    # tree that becomes the overlay's lower.
+    git init -q "$D/seed"
+    cd "$D/seed"
+    git fetch -q --update-head-ok "$HR_ORACLE_SOURCE" \
+        '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+    git checkout -q "$HR_ORACLE_COMMIT" --
+    mv .git "$D/repo.git"
+    # The upper as creation writes it: the gitfile and the top-level
+    # directories.
+    printf 'gitdir: %s\n' "$D/repo.git" > "$D/upper/.git"
+    find . -mindepth 1 -maxdepth 1 -type d -exec mkdir "$D/upper/{}" \;
+    mount -t overlay overlay \
+        -o "lowerdir=$D/seed,upperdir=$D/upper,workdir=$D/work,redirect_dir=on,index=off,metacopy=off,xino=auto" \
+        "$W"
+    # One look at every directory creation made (the kernel stores its
+    # origin attributes then), and stat data through the mount.
+    cd "$W"
+    find . -mindepth 1 -maxdepth 1 -exec stat {} + > /dev/null
+    git update-index -q --refresh
+    nohup hr-track-responder --socket "$D/hook.sock" --wt "$ID" --upper "$D/upper" \
+        --lower "$D/seed" --state "$D/state" --mount "$W" --git-dir "$D/repo.git" \
+        > "$D/responder.log" 2>&1 &
+    echo $! > "$D/responder.pid"
+    for _ in $(seq 100); do [ -S "$D/hook.sock" ] && break; sleep 0.05; done
+    [ -S "$D/hook.sock" ]
+    # The pinned configuration (architecture, section 7.7).
+    git config core.untrackedCache true
+    git config core.fsmonitorHookVersion 2
+    git config index.version 4
+    git config index.skipHash true
+    git config core.splitIndex false
+    git config core.fsmonitor "$(command -v hr-fsmonitor) --wt $ID --sock $D/hook.sock"
+    # The first index with the monitor's data and the untracked cache.
+    git status --porcelain > /dev/null
+    ;;
+remove)
+    cd /
+    [ -f "$D/responder.pid" ] && kill "$(cat "$D/responder.pid")" 2>/dev/null
+    if mountpoint -q "$W"; then umount "$W" || umount -l "$W"; fi
+    if [ -n "${HR_TRACK_KEEP_LOG:-}" ] && [ -f "$D/responder.log" ]; then
+        cp "$D/responder.log" "$HR_TRACK_KEEP_LOG"
+    fi
+    rm -rf "$D"
+    ;;
+*)
+    echo "usage: oracle-overlay create|remove" >&2
+    exit 2
+    ;;
+esac

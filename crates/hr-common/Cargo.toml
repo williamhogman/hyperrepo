@@ -1,0 +1,23 @@
+[package]
+name = "hr-common"
+description = "What two hyperrepo processes on one node must agree on, with no serialization framework: identities, the fsmonitor token, the error taxonomy, the control frame, counter names, state layout and durable file rules."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_common"
+path = "src/lib.rs"
+
+[dependencies]
+# Object ids in identities. The only workspace crate this one may depend on.
+hr-core = { path = "../hr-core" }
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# Checksums of durable records outside the store. Already in the tree through
+# hr-core, with the same features: a Rust-only build.
+blake3 = { version = "1.8", default-features = false, features = ["std", "pure"] }
+
+[lints]
+workspace = true

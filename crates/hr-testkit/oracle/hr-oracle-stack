@@ -1,0 +1,297 @@
+#!/bin/sh
+# Start, stop or kill a private hyperrepo stack for one oracle run.
+#
+#   hr-oracle-stack start            start whatever of the stack is not running
+#                                    and wait until every process answers
+#   hr-oracle-stack stop             stop everything and unmount
+#   hr-oracle-stack kill <process>   kill -9 one of: hyperrepo-server hr-holder snapfs hyperrepod
+#
+# Exit 3: a process died and no event stopped it (see below).
+#
+# Reads HR_ORACLE_SOURCE and HR_ORACLE_SCRATCH. Idempotent: `start` after
+# a kill restarts only what that kill stopped, which is exactly the
+# recovery path of the product (docs/design/02-crates-and-interfaces.md,
+# section 10).
+#
+# A process that died on its own is a failure of the build under test,
+# and this script is the only one who can see it: a git command with a
+# dead agent has the output of its plain twin (the hook is silent and
+# git scans). Every stop this script makes leaves an empty pid file, so
+# a pid file that names a process that is gone is a death nobody asked
+# for. `start` and `kill` then start and kill nothing and exit 3; `stop`
+# stops and unmounts as always and then exits 3. The run ends with it.
+#
+# A process can also die while `start` runs: the agent, say, while an
+# event's `start` starts snapfs again. So `start` looks again before
+# each process it starts and each time the node or the server has not
+# answered yet: what has died by then is not started and not waited
+# for, and `start` exits 3. What dies after the last such look is seen
+# by the next call. `kill` looks once, before it kills.
+#
+# Readiness is an answer, never a file: a socket file outlives the
+# process that bound it, so after a kill it proves nothing. `start`
+# returns when `hr stats` reports hyperrepod, snapfs and hr-holder up and
+# `hr hello` reports the server up.
+#
+# Each process is started when the one before it says it is ready: the
+# holder "listens on" its socket before snapfs connects to it, and
+# snapfs "serves on" its own before the agent starts: snapfs has then
+# made the tree store, without which the agent leaves at once (section
+# 10.2).
+#
+# The script deletes no state below the scratch directory: the oracle
+# removes that. It does remove the socket file of a process it killed,
+# and `stop` unmounts what is still mounted below the mount root under
+# /tmp, which is this script's own, and removes that root once nothing
+# is mounted below it. It never unmounts lazily: what is busy stays,
+# with its root, for whoever looks.
+set -eu
+
+scratch="${HR_ORACLE_SCRATCH:?}"
+source_repo="${HR_ORACLE_SOURCE:?}"
+config="$scratch/config.toml"
+# One mount root per scratch directory, short enough for a socket path.
+tag=$(printf '%s' "$scratch" | cksum | cut -d' ' -f1)
+mounts="/tmp/hr-oracle-$tag"
+run="$mounts/run"
+pids="$scratch/pids"
+mkdir -p "$scratch" "$pids" "$run" "$mounts/wt" "$scratch/log"
+
+# Only these four names are ever used as a pid file name.
+known() {
+    case "$1" in
+    hyperrepo-server | hr-holder | snapfs | hyperrepod) return 0 ;;
+    *)
+        echo "hr-oracle-stack: unknown process $1" >&2
+        exit 2
+        ;;
+    esac
+}
+
+write_config() {
+    [ -f "$config" ] && return 0
+    cat > "$config" <<CONFIG
+[node]
+state_dir = "$scratch/node"
+run_dir = "$run"
+slot_root = "$mounts/wt"
+bin_dir = "$(dirname "$(command -v hr-fsmonitor)")"
+[volume]
+path = "$scratch/volume"
+[server]
+endpoint = "http://127.0.0.1:7499"
+[repo]
+name = "oracle"
+pinned_refs = []
+owner_uid = $(id -u)
+owner_gid = $(id -g)
+[service]
+listen = "127.0.0.1:7499"
+state_dir = "$scratch/server"
+upstream = "$source_repo"
+watched_refs = ["refs/heads/*", "refs/tags/*"]
+# The fixture has no git-lfs storage: LFS content is not exercised here
+# (INV-CONTENT-EQUIV for LFS paths is milestone M2).
+resolve_lfs = false
+CONFIG
+}
+
+running() {
+    known "$1"
+    [ -s "$pids/$1" ] && kill -0 "$(cat "$pids/$1")" 2>/dev/null
+}
+
+socket_of() {
+    case "$1" in
+    hr-holder) echo "$run/holder.sock" ;;
+    snapfs) echo "$run/snapfs.sock" ;;
+    hyperrepod) echo "$run/agent.sock" ;;
+    *) echo "" ;;
+    esac
+}
+
+# Whether a process died on its own: its pid file names a process that
+# is gone. (`forget` empties the file of a process this script stopped.)
+died() {
+    known "$1"
+    [ -s "$pids/$1" ] && ! kill -0 "$(cat "$pids/$1")" 2>/dev/null
+}
+
+# Say which processes died on its own, with the end of their logs.
+# Fails when one did.
+none_died() {
+    lost=0
+    for process in hyperrepo-server hr-holder snapfs hyperrepod; do
+        if died "$process"; then
+            echo "hr-oracle-stack: $process (pid $(cat "$pids/$process")) died and no event stopped it" >&2
+            tail -n 5 "$scratch/log/$process.log" >&2 || true
+            lost=1
+        fi
+    done
+    [ "$lost" -eq 0 ]
+}
+
+# The look `start` makes again while it runs: exit 3 when a process
+# died on its own.
+look_again() {
+    none_died && return 0
+    exit 3
+}
+
+# The lines of a process's log that hold a pattern.
+lines_with() {
+    grep -c "$2" "$scratch/log/$1.log" || true
+}
+
+spawn() {
+    running "$1" && return 0
+    # Not running: an event stopped it and its pid file is empty, or it
+    # died after `start` looked. Only the first is started.
+    look_again
+    # A socket file left by a dead process proves nothing: remove it.
+    stale=$(socket_of "$1")
+    [ -n "$stale" ] && rm -f "$stale"
+    # The log exists before anyone counts its lines.
+    : >> "$scratch/log/$1.log"
+    ready=$(ready_line "$1")
+    before=0
+    [ -z "$ready" ] || before=$(lines_with "$1" "$ready")
+    if [ "$1" = hr-holder ]; then
+        # The holder reads no configuration file.
+        # shellcheck disable=SC2046
+        hr-holder $(hr --config "$config" holder-args) >> "$scratch/log/$1.log" 2>&1 &
+    else
+        "$1" --config "$config" >> "$scratch/log/$1.log" 2>&1 &
+    fi
+    echo $! > "$pids/$1"
+    [ -z "$ready" ] || await_line "$1" "$ready" "$before"
+}
+
+# The line a process logs when the next one may start, or nothing.
+ready_line() {
+    case "$1" in
+    hr-holder) echo "listens on" ;;
+    snapfs) echo "serves on" ;;
+    *) echo "" ;;
+    esac
+}
+
+# Wait until the log of a process has one more line with the pattern
+# than it had before this start: 20 s at most, and no longer than the
+# process lives.
+await_line() {
+    tries=0
+    until [ "$(lines_with "$1" "$2")" -gt "$3" ]; do
+        tries=$((tries + 1))
+        if [ "$tries" -gt 400 ] || ! running "$1"; then
+            echo "hr-oracle-stack: $1 did not say '$2'" >&2
+            tail -n 3 "$scratch/log/$1.log" >&2 || true
+            exit 1
+        fi
+        sleep 0.05
+    done
+}
+
+# A stopped process is recorded by an empty pid file, never by a removal.
+forget() {
+    known "$1"
+    : > "$pids/$1"
+}
+
+# Wait until a command succeeds: 20 s at most.
+until_ok() {
+    what="$1"
+    shift
+    tries=0
+    until "$@" > /dev/null 2>&1; do
+        # No answer is not waited for from a process that died.
+        look_again
+        tries=$((tries + 1))
+        [ "$tries" -le 200 ] || {
+            echo "hr-oracle-stack: $what did not answer" >&2
+            exit 1
+        }
+        sleep 0.1
+    done
+}
+
+# Every process of the node answers: `hr stats --json` lists each with
+# "up": true. The check is a count of three such lines.
+node_up() {
+    [ "$(hr --config "$config" --json stats | grep -c '"up": true')" -eq 3 ]
+}
+
+# The agent reached the server.
+server_up() {
+    hr --config "$config" --json hello | grep -q '"server_up": true'
+}
+
+case "${1:?start, stop or kill}" in
+start)
+    none_died || exit 3
+    write_config
+    spawn hyperrepo-server
+    spawn hr-holder
+    spawn snapfs
+    spawn hyperrepod
+    until_ok "the node" node_up
+    until_ok "the server" server_up
+    ;;
+kill)
+    victim="${2:?process}"
+    known "$victim"
+    # A death nobody asked for is not turned into one this kill made.
+    none_died || exit 3
+    if running "$victim"; then
+        kill -9 "$(cat "$pids/$victim")"
+        # Reap it, so that the socket is closed before anyone looks.
+        while kill -0 "$(cat "$pids/$victim")" 2>/dev/null; do sleep 0.05; done
+    fi
+    forget "$victim"
+    if [ "$victim" = hr-holder ]; then
+        # The session is gone with its holder, and snapfs ends with its
+        # session (`snapfs.daemon.session_gone`): that end was asked for
+        # here. It is waited for, 20 s at most, so that the next `start`
+        # finds no snapfs and starts one for the new session.
+        tries=0
+        while running snapfs; do
+            tries=$((tries + 1))
+            if [ "$tries" -gt 400 ]; then
+                echo "hr-oracle-stack: snapfs outlived its session" >&2
+                exit 1
+            fi
+            sleep 0.05
+        done
+        forget snapfs
+        # A dead holder leaves an aborted mount behind.
+        umount "$run/snap" 2>/dev/null || true
+    fi
+    ;;
+stop)
+    # Looked at before anything is stopped, said after everything is.
+    lost=0
+    none_died || lost=1
+    hr --config "$config" detach 2>/dev/null || true
+    for process in hyperrepod snapfs hr-holder hyperrepo-server; do
+        running "$process" && kill "$(cat "$pids/$process")"
+        forget "$process"
+    done
+    # What the agent did not unmount (it was dead, or a worktree was not
+    # removed), the deepest mount first, and the session's mount. Plain
+    # unmounts: a mount in use stays.
+    awk -v root="$mounts/" 'index($5, root) == 1 { print $5 }' /proc/self/mountinfo 2>/dev/null |
+        sort -r | while read -r point; do
+        umount "$point" 2>/dev/null || true
+    done
+    # The mount root is this script's own. It goes when nothing is
+    # mounted below it; a mount that stayed is left for whoever looks.
+    if ! awk -v root="$mounts/" 'index($5, root) == 1 { found = 1 } END { exit !found }' /proc/self/mountinfo; then
+        rm -rf "$mounts"
+    fi
+    [ "$lost" -eq 0 ] || exit 3
+    ;;
+*)
+    echo "usage: hr-oracle-stack start | stop | kill <process>" >&2
+    exit 2
+    ;;
+esac

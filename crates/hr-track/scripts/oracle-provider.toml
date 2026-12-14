@@ -1,0 +1,17 @@
+# Command provider of the differential oracle (crates/hr-oracle) for the
+# change tracking of hr-track alone: a worktree whose files are a kernel
+# overlay over a plain directory, with the pinned git configuration, the
+# hook hr-fsmonitor and the test responder of this crate
+# (examples/hr-track-responder.rs) answering from hr_track::rules.
+#
+# No snapfs, no agent, no hr: this isolates what the hook says from the
+# rest of the product. The whole stack is crates/hr-testkit/oracle.
+#
+# Run as root on the Linux VM through scripts/vm-oracle.sh, which puts
+# hr-oracle, hr-fsmonitor, hr-track-responder and this directory first in
+# PATH. Mount points are below the oracle's work directory, which the
+# script puts under /tmp/hr-p5-track-*; data is under
+# /var/lib/hyperrepo/p5-track/.
+
+create = 'oracle-overlay create'
+remove = 'oracle-overlay remove'

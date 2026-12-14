@@ -1,0 +1,35 @@
+[package]
+name = "hr-track"
+description = "Change tracking: the answer rules git's fsmonitor hook is served by, as pure logic over an abstract overlay upper, with the seen set, tokens, epochs and unvouched roots."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_track"
+path = "src/lib.rs"
+
+[dependencies]
+# Path rules for names and paths as bytes.
+hr-core = { path = "../hr-core" }
+# The token, the clock seam, the error taxonomy and the durable file
+# rules of the seen set.
+hr-common = { path = "../hr-common" }
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# Linux only: lgetxattr(2) for overlay attributes. std has no xattr call.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+# The answer rules are checked against an executable model of git and of
+# the overlay (R-TEST-MODEL-THE-RISKY-PROTOCOLS). Default features are
+# off: no fork or timeout support, so no extra processes.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+# Temporary directories, the hermetic git environment and privilege
+# detection for the tests that need a file system, stock git or the VM.
+hr-testkit = { path = "../hr-testkit" }
+
+[lints]
+workspace = true

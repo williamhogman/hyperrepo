@@ -1,0 +1,73 @@
+# hyperrepo workspace. Every crate lives under crates/ and inherits package
+# metadata, dependency versions and lints from this file.
+
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.98"
+authors = ["William Rudenmalm <me@whn.se>"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/williamhogman/hyperrepo"
+publish = false
+
+[workspace.dependencies]
+# Derive-based (de)serialization for replay files, results and provider specs.
+serde = { version = "1", features = ["derive"] }
+# Replay files and --json results are JSON; trace2 event streams are JSON lines.
+serde_json = "1"
+# The command provider spec is a small TOML file.
+toml = { version = "1", default-features = false, features = ["parse", "serde"] }
+# Typed error enums in library crates.
+thiserror = "2"
+# Error context in binaries only. Libraries use thiserror.
+anyhow = "1"
+# Content hashes in the working-tree manifest. Pure Rust, no build script.
+sha2 = "0.10"
+# mmap(2) with MAP_SHARED for the mapped-write operation. std has no mmap.
+libc = "0.2"
+
+[workspace.lints.rust]
+# Crates that need unsafe (FUSE, mmap) opt out per module with a reason.
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+# A small set of pedantic lints that catch real defects in this code base:
+# silent truncation, lossy casts, needless clones and unclear control flow.
+cast_possible_truncation = "warn"
+cast_possible_wrap = "warn"
+cast_sign_loss = "warn"
+cloned_instead_of_copied = "warn"
+explicit_iter_loop = "warn"
+implicit_clone = "warn"
+manual_let_else = "warn"
+match_same_arms = "warn"
+needless_pass_by_value = "warn"
+redundant_closure_for_method_calls = "warn"
+semicolon_if_nothing_returned = "warn"
+uninlined_format_args = "warn"
+unnested_or_patterns = "warn"
+# Production code reports errors; it does not panic on them. Tests may
+# unwrap freely (see clippy.toml).
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+# Debug leftovers must not reach main.
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[profile.dev]
+# The oracle hashes file content and drives many subprocesses; a little
+# optimisation keeps the self-tests fast without hurting compile time much.
+opt-level = 1
+
+[profile.release]
+debug = "line-tables-only"

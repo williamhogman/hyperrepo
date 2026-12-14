@@ -1,0 +1,6 @@
+# Keep in step with workspace.package.rust-version in Cargo.toml.
+msrv = "1.98"
+# Tests may unwrap and panic freely; production code may not hide panics.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true

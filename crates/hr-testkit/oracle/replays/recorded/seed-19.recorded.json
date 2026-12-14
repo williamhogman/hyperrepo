@@ -1,0 +1,1796 @@
+{
+  "format": 2,
+  "source": "/var/lib/hyperrepo/check-oracle-rec/fx-19",
+  "commit": "main",
+  "subject": {
+    "kind": "command",
+    "create": "set -eu\ngit init -q \"$HR_ORACLE_WORKTREE\"\ncd \"$HR_ORACLE_WORKTREE\"\ngit fetch -q --update-head-ok \"$HR_ORACLE_SOURCE\" '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'\ngit checkout -q \"$HR_ORACLE_COMMIT\" --\n",
+    "remove": "rm -rf \"$HR_ORACLE_WORKTREE\"",
+    "events": {
+      "agent-start": "true",
+      "agent-stop": "true",
+      "audit": "true",
+      "drop-caches": "true",
+      "remount": "true",
+      "session-loss": "true",
+      "snapfs-kill": "true"
+    }
+  },
+  "seed": 19,
+  "profile": "all",
+  "observe_every": 1,
+  "excluded_roots": [],
+  "ignored_ref_prefixes": [],
+  "content": "full",
+  "index_stat": "initial",
+  "settle": true,
+  "divergence": null,
+  "ops": [
+    {
+      "op": "overwrite",
+      "path": "tools/schema27.txt",
+      "content": {
+        "seed": 14141862951609213689,
+        "len": 271,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "subject_event",
+      "name": "audit"
+    },
+    {
+      "op": "git",
+      "git": "rm",
+      "path": "tools/schema27.txt",
+      "cached": false,
+      "force": true
+    },
+    {
+      "op": "delete",
+      "path": "packages/readme8.ts"
+    },
+    {
+      "op": "overwrite",
+      "path": "docs/index5.rs",
+      "content": {
+        "seed": 5527273148575519627,
+        "len": 2204,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "subject_event",
+      "name": "remount"
+    },
+    {
+      "op": "git",
+      "git": "commit",
+      "message": "step 7"
+    },
+    {
+      "op": "truncate",
+      "path": "packages/main54.md",
+      "len": 1141
+    },
+    {
+      "op": "write_text",
+      "path": "docs/ui/.gitignore",
+      "text": "*.o\n.cache/\n"
+    },
+    {
+      "op": "git",
+      "git": "rm",
+      "path": "shared",
+      "cached": true,
+      "force": false,
+      "recursive": true
+    },
+    {
+      "op": "handle_open",
+      "slot": 0,
+      "path": "apps/hooks/view30.md"
+    },
+    {
+      "op": "git",
+      "git": "reset",
+      "mode": "hard",
+      "rev": "HEAD"
+    },
+    {
+      "op": "git",
+      "git": "rebase",
+      "upstream": "feature/ff"
+    },
+    {
+      "op": "handle_open",
+      "slot": 1,
+      "path": "tools/api/util53.json"
+    },
+    {
+      "op": "git",
+      "git": "switch",
+      "branch": "feature/conflict"
+    },
+    {
+      "op": "git",
+      "git": "rebase",
+      "upstream": "feature/ff"
+    },
+    {
+      "op": "overwrite",
+      "path": "shared/conflict.txt",
+      "content": {
+        "seed": 11920060876014924189,
+        "len": 48,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "overwrite",
+      "path": "assets/route24.rs",
+      "content": {
+        "seed": 14931223188471340928,
+        "len": 471,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "shared/conflict.txt"
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "create",
+      "path": "docs/n1-omega.bin",
+      "content": {
+        "seed": 419154579596388083,
+        "len": 3150,
+        "kind": "binary"
+      }
+    },
+    {
+      "op": "append",
+      "path": "apps/hooks/helper6.json",
+      "content": {
+        "seed": 9755163790686187479,
+        "len": 135,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "create",
+      "path": "apps-link/n2-alpha.rs",
+      "content": {
+        "seed": 5455825318362663422,
+        "len": 356,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "handle_open",
+      "slot": 2,
+      "path": "scripts/types34.txt"
+    },
+    {
+      "op": "git",
+      "git": "add_update"
+    },
+    {
+      "op": "git",
+      "git": "rebase_skip"
+    },
+    {
+      "op": "git",
+      "git": "rebase",
+      "upstream": "main"
+    },
+    {
+      "op": "mkdir",
+      "path": "feature-ff/m3"
+    },
+    {
+      "op": "subject_event",
+      "name": "snapfs-kill"
+    },
+    {
+      "op": "git",
+      "git": "revert",
+      "rev": "fb55937ea45d4a0dedd97a90ab8faca8f623656f"
+    },
+    {
+      "op": "chmod",
+      "path": "tools/route26.sh",
+      "exec": false
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "apps/n2-alpha.rs"
+    },
+    {
+      "op": "subject_event",
+      "name": "agent-stop"
+    },
+    {
+      "op": "delete",
+      "path": "docs/state52.ts"
+    },
+    {
+      "op": "copy_preserve",
+      "src": "packages/main54.md",
+      "dst": "scripts/cp4.txt"
+    },
+    {
+      "op": "git",
+      "git": "checkout_path",
+      "path": "tools/route26.sh"
+    },
+    {
+      "op": "append",
+      "path": "docs/core/schema9.rs",
+      "content": {
+        "seed": 10924076789151510302,
+        "len": 6,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "commit",
+      "message": "step 40"
+    },
+    {
+      "op": "rename_file",
+      "from": "docs/ui/index16.bin",
+      "to": "apps-link/n5-omega.sh"
+    },
+    {
+      "op": "git",
+      "git": "commit_all",
+      "message": "step 42"
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "scripts/cp4.txt"
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "apps/n5-omega.sh"
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "write_text",
+      "path": "feature-ff/m3/.gitignore",
+      "text": "*.bak\n"
+    },
+    {
+      "op": "git",
+      "git": "commit",
+      "message": "step 47"
+    },
+    {
+      "op": "rewrite_same_size",
+      "path": "assets/index60.sh",
+      "seed": 16889947211736160670,
+      "restore_mtime": false
+    },
+    {
+      "op": "handle_close",
+      "slot": 0
+    },
+    {
+      "op": "chmod",
+      "path": "assets/index60.sh",
+      "exec": false
+    },
+    {
+      "op": "git",
+      "git": "add_update"
+    },
+    {
+      "op": "subject_event",
+      "name": "remount"
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "docs/n1-omega.bin"
+    },
+    {
+      "op": "rename_dir",
+      "from": "assets/server",
+      "to": "tools/api/r6"
+    },
+    {
+      "op": "rewrite_same_size",
+      "path": "docs/client64.ts",
+      "seed": 8507011653420264605,
+      "restore_mtime": true
+    },
+    {
+      "op": "git",
+      "git": "commit_all",
+      "message": "step 56"
+    },
+    {
+      "op": "git",
+      "git": "revert",
+      "rev": "907cc8129c57c7a830e7d5aae393e4cc3745c360"
+    },
+    {
+      "op": "truncate",
+      "path": "assets/server/util28.rs",
+      "len": 437
+    },
+    {
+      "op": "git",
+      "git": "rm",
+      "path": "docs/index5.rs",
+      "cached": false,
+      "force": false
+    },
+    {
+      "op": "chmod",
+      "path": "packages/main54.md",
+      "exec": true
+    },
+    {
+      "op": "chmod",
+      "path": "packages/main54.md",
+      "exec": false
+    },
+    {
+      "op": "retarget_symlink",
+      "path": "assets/link62",
+      "target": "missing-7"
+    },
+    {
+      "op": "git",
+      "git": "clean",
+      "ignored_too": true
+    },
+    {
+      "op": "copy_preserve",
+      "src": "docs/core/config37.rs",
+      "dst": "tools/view20.md"
+    },
+    {
+      "op": "chmod",
+      "path": "assets/index60.sh",
+      "exec": false
+    },
+    {
+      "op": "git",
+      "git": "commit",
+      "message": "step 66"
+    },
+    {
+      "op": "git",
+      "git": "cherry_pick",
+      "rev": "f926afc370e321c2cdcea19c385a838a98b713e5"
+    },
+    {
+      "op": "overwrite",
+      "path": "docs/schema31.json",
+      "content": {
+        "seed": 9813501474386409465,
+        "len": 199,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "add_all"
+    },
+    {
+      "op": "overwrite",
+      "path": "assets/server/config4.md",
+      "content": {
+        "seed": 18083467730540393290,
+        "len": 25,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "touch",
+      "path": "assets/large-blob.bin"
+    },
+    {
+      "op": "overwrite",
+      "path": "assets/server/util28.rs",
+      "content": {
+        "seed": 9412347318182353386,
+        "len": 671,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "append",
+      "path": "apps/hooks/view30.md",
+      "content": {
+        "seed": 2579414546385177535,
+        "len": 85,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "chmod",
+      "path": "apps/n5-omega.sh",
+      "exec": true
+    },
+    {
+      "op": "git",
+      "git": "commit_amend",
+      "message": "step 75"
+    },
+    {
+      "op": "subject_event",
+      "name": "audit"
+    },
+    {
+      "op": "rewrite_same_size",
+      "path": "docs/ui/client3.bin",
+      "seed": 2922659065287582401,
+      "restore_mtime": true
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "docs/ui/client3.bin"
+    },
+    {
+      "op": "rename_dir",
+      "from": "docs/core",
+      "to": "apps/hooks/r8"
+    },
+    {
+      "op": "git",
+      "git": "mv",
+      "from": "scripts",
+      "to": "tools/gd9"
+    },
+    {
+      "op": "rename_file",
+      "from": "tools/api/util53.json",
+      "to": "apps/hooks/n10-omega.md"
+    },
+    {
+      "op": "append",
+      "path": "docs/ui/handler46.png",
+      "content": {
+        "seed": 6913416118691600102,
+        "len": 192,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "overwrite",
+      "path": "docs/forced.log",
+      "content": {
+        "seed": 12010827148917452356,
+        "len": 256,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "write_text",
+      "path": "feature-ff/.gitignore",
+      "text": "out/\n*.o\n*.bak\nbuild/\n"
+    },
+    {
+      "op": "delete",
+      "path": "assets/link62"
+    },
+    {
+      "op": "git",
+      "git": "tag",
+      "name": "gen-t11",
+      "annotated": true
+    },
+    {
+      "op": "git",
+      "git": "add_all"
+    },
+    {
+      "op": "git",
+      "git": "rm",
+      "path": "docs/view15.md",
+      "cached": false,
+      "force": false
+    },
+    {
+      "op": "create",
+      "path": "docs/n12-alpha.json",
+      "content": {
+        "seed": 17951275358319667285,
+        "len": 238,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "rename_file",
+      "from": "apps/hooks/r8/config37.rs",
+      "to": "docs/ui/n13-omega.rs"
+    },
+    {
+      "op": "subject_event",
+      "name": "audit"
+    },
+    {
+      "op": "create",
+      "path": "feature-ff/d14/n15 util.json",
+      "content": {
+        "seed": 14340613799065104581,
+        "len": 2535,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "file_to_dir",
+      "path": "apps/hooks/index1.rs",
+      "child": "n16-omega.sh",
+      "content": {
+        "seed": 446377383544916649,
+        "len": 362,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "stash_push",
+      "include_untracked": true
+    },
+    {
+      "op": "append",
+      "path": "shared/clean-main.txt",
+      "content": {
+        "seed": 16671185162589562080,
+        "len": 88,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "overwrite",
+      "path": "shared/clean-branch.txt",
+      "content": {
+        "seed": 17999873558919950637,
+        "len": 47441,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "replace_with_file",
+      "path": "apps/hooks/link61",
+      "content": {
+        "seed": 7798149704807235052,
+        "len": 526,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "mmap_write",
+      "path": "tools/api/state35.txt",
+      "offset": 1135,
+      "seed": 16302321601838625463,
+      "len": 54
+    },
+    {
+      "op": "append",
+      "path": "docs/ui/handler46.png",
+      "content": {
+        "seed": 2268733314914023563,
+        "len": 83,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "append",
+      "path": "assets/server/util28.rs",
+      "content": {
+        "seed": 2055752986702039498,
+        "len": 1,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "cherry_pick",
+      "rev": "f926afc370e321c2cdcea19c385a838a98b713e5"
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "shared/clean-branch.txt"
+    },
+    {
+      "op": "overwrite",
+      "path": "packages/view7.md",
+      "content": {
+        "seed": 2007168811452369905,
+        "len": 75,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "update_index_refresh"
+    },
+    {
+      "op": "git",
+      "git": "stash_drop"
+    },
+    {
+      "op": "git",
+      "git": "stash_push",
+      "include_untracked": true
+    },
+    {
+      "op": "git",
+      "git": "checkout_detached",
+      "rev": "76d36478af6b0ac370fd24e0d63c903f08b19a08"
+    },
+    {
+      "op": "overwrite",
+      "path": "shared/clean-branch.txt",
+      "content": {
+        "seed": 12899275898079466777,
+        "len": 434,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "add_all"
+    },
+    {
+      "op": "truncate",
+      "path": "tools/api/state45.txt",
+      "len": 556
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "tools/api/state45.txt"
+    },
+    {
+      "op": "rewrite_same_size",
+      "path": "docs/ui/client3.bin",
+      "seed": 3855181651355039918,
+      "restore_mtime": false
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "docs/ui/client3.bin"
+    },
+    {
+      "op": "overwrite",
+      "path": "tools/helper33.rs",
+      "content": {
+        "seed": 6472010915594705181,
+        "len": 75,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "checkout_path",
+      "path": "tools/helper33.rs"
+    },
+    {
+      "op": "git",
+      "git": "rm",
+      "path": "shared/conflict.txt",
+      "cached": true,
+      "force": false
+    },
+    {
+      "op": "git",
+      "git": "commit",
+      "message": "step 118"
+    },
+    {
+      "op": "git",
+      "git": "merge",
+      "branch": "feature/conflict"
+    },
+    {
+      "op": "git",
+      "git": "checkout_detached",
+      "rev": "v0.2"
+    },
+    {
+      "op": "git",
+      "git": "merge",
+      "branch": "feature/conflict"
+    },
+    {
+      "op": "overwrite",
+      "path": "docs/ui/handler46.png",
+      "content": {
+        "seed": 17590127894858862047,
+        "len": 76,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "commit_amend",
+      "message": "step 123"
+    },
+    {
+      "op": "git",
+      "git": "write_tree"
+    },
+    {
+      "op": "overwrite",
+      "path": "scripts/client29.sh",
+      "content": {
+        "seed": 4019877280591492744,
+        "len": 581,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "create",
+      "path": "apps/hooks/n17-beta.md",
+      "content": {
+        "seed": 6457883275478728144,
+        "len": 16,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "overwrite",
+      "path": "tools/api/util53.json",
+      "content": {
+        "seed": 2940786314785772747,
+        "len": 139,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "tools/api/util53.json"
+    },
+    {
+      "op": "git",
+      "git": "commit",
+      "message": "step 127"
+    },
+    {
+      "op": "overwrite",
+      "path": "tools/api/util53.json",
+      "content": {
+        "seed": 15236261013851903679,
+        "len": 366,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "tools/api/util53.json"
+    },
+    {
+      "op": "git",
+      "git": "commit",
+      "message": "step 127"
+    },
+    {
+      "op": "git",
+      "git": "revert",
+      "rev": "HEAD~1"
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "tools/api/util53.json"
+    },
+    {
+      "op": "git",
+      "git": "commit",
+      "message": "step 135"
+    },
+    {
+      "op": "subject_event",
+      "name": "session-loss"
+    },
+    {
+      "op": "append",
+      "path": "packages/view7.md",
+      "content": {
+        "seed": 4511619369051951421,
+        "len": 152,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "overwrite",
+      "path": "packages/main54.md",
+      "content": {
+        "seed": 4994811181490934446,
+        "len": 5347,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "checkout_new_branch",
+      "name": "gen/b18"
+    },
+    {
+      "op": "append",
+      "path": "assets/server/helper13.ts",
+      "content": {
+        "seed": 7305327095060094879,
+        "len": 97,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "create",
+      "path": "shared/n19-omega.bin",
+      "content": {
+        "seed": 6991878904798625630,
+        "len": 390,
+        "kind": "binary"
+      }
+    },
+    {
+      "op": "subject_event",
+      "name": "agent-start"
+    },
+    {
+      "op": "subject_event",
+      "name": "remount"
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "packages/view7.md"
+    },
+    {
+      "op": "create",
+      "path": "shared/n20-omega.sh",
+      "content": {
+        "seed": 13278062889383701989,
+        "len": 198,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "append",
+      "path": "scripts/types17.ts",
+      "content": {
+        "seed": 14942440728183649041,
+        "len": 6,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "append",
+      "path": "apps/hooks/client50.txt",
+      "content": {
+        "seed": 3132641191737802369,
+        "len": 130,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "commit",
+      "message": "step 148"
+    },
+    {
+      "op": "create",
+      "path": "n21-gamma.bin",
+      "content": {
+        "seed": 7862275458805475583,
+        "len": 577,
+        "kind": "binary"
+      }
+    },
+    {
+      "op": "git",
+      "git": "cherry_pick",
+      "rev": "b32808a55a3d03fac8b3bbdcc10471287496a195"
+    },
+    {
+      "op": "create",
+      "path": "packages/n22-main.txt",
+      "content": {
+        "seed": 15398006103361209458,
+        "len": 14,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "hard_link",
+      "src": "assets/helper49.md",
+      "dst": "scripts/hl23.txt"
+    },
+    {
+      "op": "git",
+      "git": "rm",
+      "path": "apps/hooks",
+      "cached": false,
+      "force": true,
+      "recursive": true
+    },
+    {
+      "op": "handle_close",
+      "slot": 2
+    },
+    {
+      "op": "git",
+      "git": "rm",
+      "path": "packages",
+      "cached": false,
+      "force": false,
+      "recursive": true
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "apps/hooks/n17-beta.md"
+    },
+    {
+      "op": "rename_file",
+      "from": "tools/api/state45.txt",
+      "to": "apps/n24-gamma.ts"
+    },
+    {
+      "op": "copy_preserve",
+      "src": "packages/readme8.ts",
+      "dst": "tools/view20.md"
+    },
+    {
+      "op": "create",
+      "path": "assets/pd25/probe26.txt",
+      "content": {
+        "seed": 13716909698040307624,
+        "len": 40,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "delete",
+      "path": "assets/pd25/probe26.txt"
+    },
+    {
+      "op": "git",
+      "git": "update_index_refresh"
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "rewrite_same_size",
+      "path": "docs/core/config37.rs",
+      "seed": 10248439508464769700,
+      "restore_mtime": false
+    },
+    {
+      "op": "mmap_write",
+      "path": "docs/ui/view42.md",
+      "offset": 368,
+      "seed": 15458833545360742269,
+      "len": 46
+    },
+    {
+      "op": "handle_open",
+      "slot": 2,
+      "path": "assets/route24.rs"
+    },
+    {
+      "op": "create",
+      "path": "packages/probe27.txt",
+      "content": {
+        "seed": 11797916708237914092,
+        "len": 40,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "delete",
+      "path": "packages/probe27.txt"
+    },
+    {
+      "op": "git",
+      "git": "update_index_refresh"
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "mmap_write",
+      "path": "docs/schema31.json",
+      "offset": 923,
+      "seed": 3491063878418551254,
+      "len": 64
+    },
+    {
+      "op": "git",
+      "git": "commit",
+      "message": "step 173"
+    },
+    {
+      "op": "subject_event",
+      "name": "audit"
+    },
+    {
+      "op": "create",
+      "path": "assets/n28 alpha.ts",
+      "content": {
+        "seed": 10599497126287003191,
+        "len": 16,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "add_update"
+    },
+    {
+      "op": "overwrite",
+      "path": "docs/state36.md",
+      "content": {
+        "seed": 18097237704583862914,
+        "len": 46,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "chmod",
+      "path": "tools/route26.sh",
+      "exec": false
+    },
+    {
+      "op": "file_to_dir",
+      "path": "assets/helper49.md",
+      "child": "n29-main.sh",
+      "content": {
+        "seed": 6503591106311814195,
+        "len": 338,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "reset",
+      "mode": "soft",
+      "rev": "HEAD~1"
+    },
+    {
+      "op": "append",
+      "path": "tools/api/util53.json",
+      "content": {
+        "seed": 760513160245391928,
+        "len": 59,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "create",
+      "path": "tools/api/probe30.txt",
+      "content": {
+        "seed": 7168013237209107177,
+        "len": 40,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "delete",
+      "path": "tools/api/probe30.txt"
+    },
+    {
+      "op": "git",
+      "git": "update_index_refresh"
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "git",
+      "git": "commit_all",
+      "message": "step 187"
+    },
+    {
+      "op": "create",
+      "path": "apps/n31-util.txt",
+      "content": {
+        "seed": 1033658273239034720,
+        "len": 184,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "add_all"
+    },
+    {
+      "op": "subject_event",
+      "name": "drop-caches"
+    },
+    {
+      "op": "git",
+      "git": "rm",
+      "path": "apps/model12.rs",
+      "cached": false,
+      "force": false
+    },
+    {
+      "op": "git",
+      "git": "commit",
+      "message": "step 192"
+    },
+    {
+      "op": "subject_event",
+      "name": "snapfs-kill"
+    },
+    {
+      "op": "git",
+      "git": "checkout_detached",
+      "rev": "a1f294d3e53ae5b44adbd601ada9fb4b06dd74d7"
+    },
+    {
+      "op": "create",
+      "path": "tools/n32-alpha.sh",
+      "content": {
+        "seed": 4485543268083587018,
+        "len": 100,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "create",
+      "path": "docs/n33-delta.ts",
+      "content": {
+        "seed": 2390956306097781662,
+        "len": 253,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "docs/n33-delta.ts"
+    },
+    {
+      "op": "create",
+      "path": "packages/n34-gamma.txt",
+      "content": {
+        "seed": 6718055629365164605,
+        "len": 183,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "replace_with_file",
+      "path": "assets/link62",
+      "content": {
+        "seed": 5824518956865519425,
+        "len": 371,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "rm",
+      "path": "tools/view20.md",
+      "cached": false,
+      "force": false
+    },
+    {
+      "op": "symlink",
+      "path": "docs/ui/ln35",
+      "target": "missing-36"
+    },
+    {
+      "op": "git",
+      "git": "stash_push",
+      "include_untracked": false
+    },
+    {
+      "op": "subject_event",
+      "name": "session-loss"
+    },
+    {
+      "op": "git",
+      "git": "cherry_pick",
+      "rev": "c5230a82af8f6a2161e404de96aa93f72d46c53a"
+    },
+    {
+      "op": "git",
+      "git": "cherry_pick",
+      "rev": "f926afc370e321c2cdcea19c385a838a98b713e5"
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "shared/clean-main.txt"
+    },
+    {
+      "op": "create",
+      "path": "tools/d37/d38/n39-beta.ts",
+      "content": {
+        "seed": 5472156314381619725,
+        "len": 90,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "delete",
+      "path": "apps/hooks/index1.rs"
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "packages/n34-gamma.txt"
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "packages/view7.md"
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "assets/index60.sh"
+    },
+    {
+      "op": "hard_link",
+      "src": "assets/large-text.txt",
+      "dst": "docs/core/hl40.txt"
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "assets/link62"
+    },
+    {
+      "op": "git",
+      "git": "reset",
+      "mode": "mixed",
+      "rev": "HEAD"
+    },
+    {
+      "op": "rewrite_same_size",
+      "path": "docs/forced.log",
+      "seed": 84798636521734316,
+      "restore_mtime": true
+    },
+    {
+      "op": "git",
+      "git": "tag",
+      "name": "gen-t41",
+      "annotated": true
+    },
+    {
+      "op": "subject_event",
+      "name": "audit"
+    },
+    {
+      "op": "git",
+      "git": "mv",
+      "from": "tools/api",
+      "to": "assets/server/gd42"
+    },
+    {
+      "op": "subject_event",
+      "name": "drop-caches"
+    },
+    {
+      "op": "rmdir",
+      "path": "assets/pd25"
+    },
+    {
+      "op": "git",
+      "git": "checkout_new_branch",
+      "name": "gen/b43"
+    },
+    {
+      "op": "git",
+      "git": "mv",
+      "from": "assets/server",
+      "to": "feature-clean/gd44"
+    },
+    {
+      "op": "create",
+      "path": "n45-index.sh",
+      "content": {
+        "seed": 3706859229906444613,
+        "len": 224,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "reset",
+      "mode": "mixed",
+      "rev": "HEAD"
+    },
+    {
+      "op": "handle_write",
+      "slot": 2,
+      "offset": 94,
+      "seed": 17018555901807510965,
+      "len": 66
+    },
+    {
+      "op": "handle_open",
+      "slot": 3,
+      "path": "feature-ff/ahead.txt"
+    },
+    {
+      "op": "create",
+      "path": "docs/n46-delta.md",
+      "content": {
+        "seed": 15407580501369254066,
+        "len": 131,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "rm",
+      "path": "tools/route26.sh",
+      "cached": false,
+      "force": false
+    },
+    {
+      "op": "chmod",
+      "path": "scripts/client29.sh",
+      "exec": false
+    },
+    {
+      "op": "git",
+      "git": "add_update"
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "append",
+      "path": "tools/view59.ts",
+      "content": {
+        "seed": 6996553799019026012,
+        "len": 195,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "touch",
+      "path": "shared/conflict.txt"
+    },
+    {
+      "op": "git",
+      "git": "commit_all",
+      "message": "step 234"
+    },
+    {
+      "op": "git",
+      "git": "mv",
+      "from": "apps/config25.md",
+      "to": "shared/n47 delta.txt"
+    },
+    {
+      "op": "git",
+      "git": "checkout_detached",
+      "rev": "b32808a55a3d03fac8b3bbdcc10471287496a195"
+    },
+    {
+      "op": "handle_write",
+      "slot": 2,
+      "offset": 227,
+      "seed": 15566881348780207907,
+      "len": 9
+    },
+    {
+      "op": "mmap_write",
+      "path": "scripts/client29.sh",
+      "offset": 23,
+      "seed": 9111842893695774131,
+      "len": 3
+    },
+    {
+      "op": "git",
+      "git": "commit_all",
+      "message": "step 239"
+    },
+    {
+      "op": "git",
+      "git": "merge",
+      "branch": "feature/clean"
+    },
+    {
+      "op": "git",
+      "git": "tag",
+      "name": "gen-t48",
+      "annotated": false
+    },
+    {
+      "op": "overwrite",
+      "path": "shared/clean-branch.txt",
+      "content": {
+        "seed": 8463291172966513741,
+        "len": 389,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "overwrite",
+      "path": "shared/clean-branch.txt",
+      "content": {
+        "seed": 4764824369382504749,
+        "len": 383,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "shared/clean-branch.txt"
+    },
+    {
+      "op": "git",
+      "git": "commit",
+      "message": "step 245"
+    },
+    {
+      "op": "hard_link",
+      "src": "shared/clean-branch.txt",
+      "dst": "apps/hl49.txt"
+    },
+    {
+      "op": "subject_event",
+      "name": "session-loss"
+    },
+    {
+      "op": "overwrite",
+      "path": "apps/n2-alpha.rs",
+      "content": {
+        "seed": 8752770788707692271,
+        "len": 0,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "overwrite",
+      "path": "docs/ui/model38.ts",
+      "content": {
+        "seed": 18026673578394634690,
+        "len": 603,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "write_text",
+      "path": "feature-ff/.gitignore",
+      "text": "*.log\n.cache/\n*.tmp\nout/\n"
+    },
+    {
+      "op": "chmod",
+      "path": "assets/route24.rs",
+      "exec": true
+    },
+    {
+      "op": "subject_event",
+      "name": "agent-start"
+    },
+    {
+      "op": "append",
+      "path": "docs/ui/model38.ts",
+      "content": {
+        "seed": 3614078351438707461,
+        "len": 116,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "switch",
+      "branch": "feature/conflict"
+    },
+    {
+      "op": "rewrite_same_size",
+      "path": "assets/large-blob.bin",
+      "seed": 16792789229970890204,
+      "restore_mtime": false
+    },
+    {
+      "op": "git",
+      "git": "checkout_path",
+      "path": "assets/large-blob.bin"
+    },
+    {
+      "op": "git",
+      "git": "tag",
+      "name": "gen-t50",
+      "annotated": true
+    },
+    {
+      "op": "subject_event",
+      "name": "session-loss"
+    },
+    {
+      "op": "create",
+      "path": "feature-ff/n51-gamma.json",
+      "content": {
+        "seed": 10887501786108809037,
+        "len": 76,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "revert",
+      "rev": "a1f294d3e53ae5b44adbd601ada9fb4b06dd74d7"
+    },
+    {
+      "op": "write_text",
+      "path": "tools/.gitattributes",
+      "text": "*.ts -merge\n*.txt merge=union\n*.ts -merge\n"
+    },
+    {
+      "op": "overwrite",
+      "path": "docs/config40.bin",
+      "content": {
+        "seed": 4403760522213215131,
+        "len": 95,
+        "kind": "binary"
+      }
+    },
+    {
+      "op": "git",
+      "git": "add_update"
+    },
+    {
+      "op": "subject_event",
+      "name": "audit"
+    },
+    {
+      "op": "create",
+      "path": "n52-main.md",
+      "content": {
+        "seed": 15238573420374820103,
+        "len": 49,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "merge",
+      "branch": "gen/b18"
+    },
+    {
+      "op": "git",
+      "git": "add_all"
+    },
+    {
+      "op": "create",
+      "path": "apps-link/n53-beta.ts",
+      "content": {
+        "seed": 9698593878059383539,
+        "len": 336,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "apps/n53-beta.ts"
+    },
+    {
+      "op": "subject_event",
+      "name": "remount"
+    },
+    {
+      "op": "git",
+      "git": "checkout_new_branch",
+      "name": "gen/b54"
+    },
+    {
+      "op": "git",
+      "git": "stash_apply"
+    },
+    {
+      "op": "subject_event",
+      "name": "drop-caches"
+    },
+    {
+      "op": "overwrite",
+      "path": "tools/view20.md",
+      "content": {
+        "seed": 15505191641788008131,
+        "len": 543,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "rename_over",
+      "from": "apps/n53-beta.ts",
+      "to": "docs/state52.ts"
+    },
+    {
+      "op": "overwrite",
+      "path": "tools/view20.md",
+      "content": {
+        "seed": 2101671245683039633,
+        "len": 81,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "tools/view20.md"
+    },
+    {
+      "op": "handle_close",
+      "slot": 3
+    },
+    {
+      "op": "subject_event",
+      "name": "agent-start"
+    },
+    {
+      "op": "write_text",
+      "path": "feature-clean/gd44/gd42/.gitignore",
+      "text": "node_modules/\n!keep.log\n"
+    },
+    {
+      "op": "create",
+      "path": "assets/build/out55.o",
+      "content": {
+        "seed": 1036981766698139149,
+        "len": 3461,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "create",
+      "path": "apps/hooks/n56 main.json",
+      "content": {
+        "seed": 4206830490813215209,
+        "len": 362,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "handle_open",
+      "slot": 3,
+      "path": "docs/n46-delta.md"
+    },
+    {
+      "op": "git",
+      "git": "commit_all",
+      "message": "step 284"
+    },
+    {
+      "op": "git",
+      "git": "merge",
+      "branch": "feature/ff"
+    },
+    {
+      "op": "git",
+      "git": "revert",
+      "rev": "08a9b3fd88105fa472064cfe872ca702558d6e10"
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "shared/clean-branch.txt"
+    },
+    {
+      "op": "git",
+      "git": "stash_drop"
+    },
+    {
+      "op": "git",
+      "git": "revert_continue"
+    },
+    {
+      "op": "git",
+      "git": "revert",
+      "rev": "3a630e73a7bd3a54ec325017b99940bbc3e89dc7"
+    },
+    {
+      "op": "create",
+      "path": "docs/ui/probe57.txt",
+      "content": {
+        "seed": 3125278201736440552,
+        "len": 40,
+        "kind": "text"
+      }
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "delete",
+      "path": "docs/ui/probe57.txt"
+    },
+    {
+      "op": "git",
+      "git": "status"
+    },
+    {
+      "op": "rename_file",
+      "from": "assets/large-blob.bin",
+      "to": "docs/core/n58-beta.md"
+    },
+    {
+      "op": "subject_event",
+      "name": "remount"
+    },
+    {
+      "op": "git",
+      "git": "rm",
+      "path": "shared",
+      "cached": true,
+      "force": false,
+      "recursive": true
+    },
+    {
+      "op": "git",
+      "git": "add",
+      "path": "docs/core/n58-beta.md"
+    },
+    {
+      "op": "git",
+      "git": "checkout_new_branch",
+      "name": "gen/b59"
+    },
+    {
+      "op": "create",
+      "path": "docs/ui/n60-main.sh",
+      "content": {
+        "seed": 7022803661830448776,
+        "len": 72954,
+        "kind": "text"
+      }
+    }
+  ]
+}

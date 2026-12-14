@@ -1,0 +1,22 @@
+#!/bin/sh
+# Plays a git that writes a ref and then does not end: it holds a lock
+# file in the repository for as many seconds as its last argument says,
+# removes it, and becomes a sleep. Once it holds the lock it creates the
+# file `held` beside `refs`, so that the test can tell a git that was
+# stopped before it got this far.
+# For the test that a git which holds a ref lock is not told to end.
+dir=
+hold=1
+while [ $# -gt 0 ]; do
+    if [ "$1" = --git-dir ]; then
+        dir=$2
+    fi
+    hold=$1
+    shift
+done
+mkdir -p "$dir/refs/heads"
+: > "$dir/refs/heads/held.lock"
+: > "$dir/held"
+sleep "$hold"
+rm -f "$dir/refs/heads/held.lock"
+exec sleep 600

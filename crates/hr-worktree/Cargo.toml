@@ -1,0 +1,45 @@
+[package]
+name = "hr-worktree"
+description = "Worktree lifecycle as a library: records, slots, hand-made linked-worktree gitdirs, index templates, overlay mounts, and create, remove, fork, attach, detach, eject, salvage and doctor."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_worktree"
+path = "src/lib.rs"
+
+[dependencies]
+# Object ids, modes, the stat contract of index entries.
+hr-core = { path = "../hr-core" }
+# Tree records, read-only: the walk behind a native index.
+hr-store = { path = "../hr-store" }
+# The native index writer and reader.
+hr-index = { path = "../hr-index" }
+# Identities, the token, layout, durable file rules, counters, the clock.
+hr-common = { path = "../hr-common" }
+# Configuration, step names and events.
+hr-api = { path = "../hr-api" }
+# The upper reader and the seen set: fork, attach and the late-work check
+# of removal read uppers.
+hr-track = { path = "../hr-track" }
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# Linux only: fsopen(2), fsconfig(2), fsmount(2), move_mount(2), mount(2)
+# for the hold, umount2(2), statfs(2), syncfs(2), mknod(2) and the
+# extended attribute calls. std has none of them.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+# Property tests of the record codec and the slot table
+# (R-TEST-PROPERTIES-OVER-EXAMPLES). Default features are off: no fork or
+# timeout support, so no extra processes.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+# The privilege probe, the mount leak check and the seeded fixture
+# repository of the stock git and VM tests.
+hr-testkit = { path = "../hr-testkit" }
+
+[lints]
+workspace = true

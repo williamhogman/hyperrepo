@@ -1,0 +1,9 @@
+# Stable rustfmt options only, so `cargo fmt --check` needs no nightly.
+edition = "2024"
+max_width = 100
+# Let short calls, struct literals and chains use the full width instead of
+# breaking at a fraction of it.
+use_small_heuristics = "Max"
+use_field_init_shorthand = true
+use_try_shorthand = true
+newline_style = "Unix"

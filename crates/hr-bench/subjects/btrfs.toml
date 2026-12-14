@@ -1,0 +1,67 @@
+# The second control arm: a btrfs snapshot worktree, as the
+# snapshot-baseline spike built it (spikes/snapshot-baseline/SUMMARY.md).
+# HR_BENCH_DIR must be on a btrfs volume. The harness runs as the owner
+# of that directory, or as root: deleting a subvolume needs one of the
+# two, or the mount option user_subvol_rm_allowed.
+#
+# Setup makes one base subvolume with a stock checkout of the reference
+# commit and lets its index settle. A worktree is then one snapshot of
+# the base plus a linked-worktree admin directory written by hand: the
+# base's index as a reflink, a detached HEAD, and the two path files.
+# The gitfile is the only file rewritten inside the snapshot. A worktree
+# at another commit pays a stock `git checkout` on top.
+#
+# The spike made the same steps inside one process and measured 3.7 ms.
+# Here each step is a process, so creation costs a few milliseconds
+# more: that is what a caller with shell tools pays, and it is still
+# three orders of magnitude below the plain arm.
+#
+# The variables are those of plain.toml.
+
+arm = "btrfs_snapshot"
+per_file_create = false
+
+setup = '''
+set -eu
+git clone -q --bare --shared "$HR_BENCH_SOURCE" "$HR_BENCH_DIR/repo.git"
+git -C "$HR_BENCH_DIR/repo.git" config gc.auto 0
+git -C "$HR_BENCH_DIR/repo.git" config maintenance.auto false
+mkdir -p "$HR_BENCH_DIR/wt"
+btrfs subvolume create "$HR_BENCH_DIR/base" >/dev/null
+git -C "$HR_BENCH_DIR/repo.git" worktree add -q --detach "$HR_BENCH_DIR/base" "$HR_BENCH_BASE"
+# Entries written in the same second as the index are racily clean. One
+# status after that second has passed settles them, and from then on the
+# base index is valid in every snapshot with no content read.
+sleep 1.2
+git -C "$HR_BENCH_DIR/base" status --porcelain >/dev/null
+sync -f "$HR_BENCH_DIR/base"
+'''
+
+create = '''
+set -eu
+admin="$HR_BENCH_DIR/repo.git/worktrees/$HR_BENCH_NAME"
+btrfs subvolume snapshot "$HR_BENCH_DIR/base" "$HR_BENCH_WORKTREE" >/dev/null
+mkdir "$admin"
+cp --reflink=always "$HR_BENCH_DIR/repo.git/worktrees/base/index" "$admin/index"
+printf '%s\n' "$HR_BENCH_BASE" >"$admin/HEAD"
+printf '../..\n' >"$admin/commondir"
+printf '%s/.git\n' "$HR_BENCH_WORKTREE" >"$admin/gitdir"
+printf 'gitdir: %s\n' "$admin" >"$HR_BENCH_WORKTREE/.git"
+if [ "$HR_BENCH_COMMIT" != "$HR_BENCH_BASE" ]; then
+    git -C "$HR_BENCH_WORKTREE" checkout -q --detach "$HR_BENCH_COMMIT"
+fi
+'''
+
+remove = '''
+set -eu
+btrfs subvolume delete "$HR_BENCH_WORKTREE" >/dev/null
+rm -rf "$HR_BENCH_DIR/repo.git/worktrees/$HR_BENCH_NAME"
+'''
+
+teardown = '''
+for wt in "$HR_BENCH_DIR"/wt/*; do
+    [ -d "$wt" ] && btrfs subvolume delete "$wt" >/dev/null 2>&1
+done
+[ -d "$HR_BENCH_DIR/base" ] && btrfs subvolume delete "$HR_BENCH_DIR/base" >/dev/null 2>&1
+rm -rf "$HR_BENCH_DIR/wt" "$HR_BENCH_DIR/repo.git"
+'''

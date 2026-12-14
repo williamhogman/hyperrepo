@@ -1,0 +1,158 @@
+# Proposed machine-readable checks for the every-change budgets of
+# bench/budgets.toml, and for the wall-clock budgets the harness has a
+# workload for. This file is a proposal and a test input: the budgets
+# file is in the protected set and only its owners change it. The test
+# `the_proposed_checks_fit_the_contract_and_a_real_run` appends this
+# text to the real file, requires the result to parse, requires every
+# every-change budget to have a check, and requires a run of every
+# workload to produce a result for each check.
+#
+# Every number below restates the threshold the budget already states in
+# words; none is new. Metrics are counter names of `hr_common::Counter`
+# where the product counts (`snapfs.roundtrips`, `create.net_requests`,
+# `fetch.requests`) and names the harness defines where it derives the
+# number (crates/hr-bench/README.md lists them).
+
+# The counts on trees of different sizes must be equal: the spread
+# between the largest and the smallest is zero. The spread is taken over
+# the system calls that act on files, directories, descriptors and
+# mounts; scheduling and memory calls differ between two runs of any
+# threaded process and would make an exact comparison flaky.
+[[budget.B-CREATE-PERFILE-OPS.check]]
+metric = "create.syscalls.spread"
+workload = "create-syscalls"
+max = 0
+
+[[budget.B-CREATE-NET-RPCS.check]]
+metric = "create.net_requests"
+workload = "create-warm"
+max = 0
+
+[[budget.B-WARM-DAEMON-ROUNDTRIPS.check]]
+metric = "snapfs.roundtrips"
+workload = "snap-rg-warm"
+max = 0
+
+[[budget.B-WARM-DAEMON-ROUNDTRIPS.check]]
+metric = "snapfs.roundtrips"
+workload = "snap-find-warm"
+max = 1
+
+[[budget.B-WARM-WORKTREE-ROUNDTRIPS.check]]
+metric = "snapfs.roundtrips"
+workload = "rg-warm"
+max = 0
+
+[[budget.B-WARM-WORKTREE-ROUNDTRIPS.check]]
+metric = "snapfs.roundtrips"
+workload = "find-warm"
+max = 1
+
+[[budget.B-SECOND-WORKTREE-ROUNDTRIPS.check]]
+metric = "snapfs.roundtrips"
+workload = "second-worktree"
+max = 0
+
+[[budget.B-PREWARMED-CRAWL-ROUNDTRIPS.check]]
+metric = "snapfs.roundtrips"
+workload = "prewarmed-crawl"
+max = 64
+
+# What was sent beyond one request per copy-up, per exclusive call on a
+# base name and per new name in a base directory.
+[[budget.B-WRITE-PATH-ROUNDTRIPS.check]]
+metric = "write.excess_roundtrips"
+workload = "write-path"
+max = 0
+
+[[budget.B-STATUS-LSTAT.check]]
+metric = "git.status.lstat"
+workload = "status-clean"
+max = 0
+
+[[budget.B-STATUS-CLEAN-WRITES.check]]
+metric = "git.status.opendir"
+workload = "status-clean"
+max = 0
+
+[[budget.B-STATUS-CLEAN-WRITES.check]]
+metric = "git.status.index_writes"
+workload = "status-clean"
+max = 0
+
+[[budget.B-SLASH-SHARE.check]]
+metric = "hook.slash_share_pct"
+workload = "slash-share"
+max = 1
+
+# Content reads beyond the number of files copied up in place.
+[[budget.B-ATTACH-CONTENT-READS.check]]
+metric = "attach.content_reads.excess"
+workload = "attach-status"
+max = 0
+
+[[budget.B-GIT-OPENDIR.check]]
+metric = "git.switch.opendir"
+workload = "git-opendir"
+max = 0
+
+[[budget.B-MISS-REQUESTS.check]]
+metric = "fetch.requests"
+workload = "miss-crawl"
+max = 64
+
+[[budget.B-COLD-FETCH-REQUESTS.check]]
+metric = "fetch.requests"
+workload = "cold-fetch"
+max = 32
+
+# On-demand and milestone tiers: wall clock, in the unit the harness
+# records (milliseconds; a budget stated in seconds is converted).
+
+[[budget.B-CREATE-WARM.check]]
+metric = "create.wall_ms"
+workload = "create-warm"
+p50 = 2.5
+p99 = 10
+
+[[budget.B-R0.check]]
+metric = "r0.wall_ms"
+workload = "r0"
+p50 = 50
+p99 = 150
+
+[[budget.B-STATUS-AGED.check]]
+metric = "status.wall_ms"
+workload = "status-aged"
+p50 = 150
+
+[[budget.B-RG-WARM.check]]
+metric = "crawl.warm.ratio"
+workload = "rg-warm"
+max = 1.1
+
+[[budget.B-FIRST-CRAWL-NEW-WORKTREE.check]]
+metric = "first_crawl.ratio"
+workload = "first-crawl"
+max = 3
+
+[[budget.B-FRESH-CRAWL.check]]
+metric = "fresh_crawl.wall_ms"
+workload = "fresh-crawl"
+p50 = 2500
+
+[[budget.B-REMOVE.check]]
+metric = "remove.wall_ms"
+workload = "remove-forced"
+p50 = 5
+p99 = 50
+
+[[budget.B-PAGECACHE-SHARE.check]]
+metric = "pagecache.growth_pct"
+workload = "pagecache-share"
+max = 1
+
+[[budget.B-DENSITY-150.check]]
+metric = "create.wall_ms"
+workload = "density"
+p99 = 10

@@ -1,0 +1,43 @@
+[package]
+name = "hr-proto"
+description = "The node-to-server wire schema: the protobuf file, the tonic client and server stubs generated from it at build time, and conversions to hr-core ids."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[lib]
+name = "hr_proto"
+path = "src/lib.rs"
+
+[dependencies]
+# Object ids and content ids that cross the wire as raw bytes.
+hr-core = { path = "../hr-core" }
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# The gRPC runtime the generated stubs call. `codegen` is what generated
+# code needs; `channel` is the client transport. The server transport is
+# enabled by hr-server only, so a node does not link an HTTP router.
+tonic = { version = "0.14", default-features = false, features = ["codegen", "channel"] }
+# The protobuf codec of the generated stubs.
+tonic-prost = "0.14"
+# Message encoding; also provides `bytes::Bytes` for zero-copy fields.
+prost = "0.14"
+
+[build-dependencies]
+# Generates the stubs from the descriptor set (the architecture's choice of
+# tonic, section 9.2).
+tonic-prost-build = "0.14"
+# A protobuf compiler in pure Rust: the build needs no `protoc` binary on
+# the host, in the VM or in CI, and executes no downloaded binary.
+protox = "0.9"
+
+[dev-dependencies]
+# The wire lock test compiles the schema again and walks its descriptors.
+protox = "0.9"
+# The descriptor types protox returns.
+prost-types = "0.14"
+
+[lints]
+workspace = true

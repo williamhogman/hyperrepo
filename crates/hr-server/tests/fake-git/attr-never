@@ -1,0 +1,10 @@
+#!/bin/sh
+# Plays stock git for the tests of hr-server, except that it never
+# answers `check-attr`: the process becomes a sleep, so that stopping
+# it leaves no process behind.
+for arg in "$@"; do
+    if [ "$arg" = check-attr ]; then
+        exec sleep 600
+    fi
+done
+exec git "$@"

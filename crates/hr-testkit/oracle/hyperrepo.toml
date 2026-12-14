@@ -1,0 +1,117 @@
+# Command provider of the differential oracle (crates/hr-oracle) for a
+# hyperrepo worktree in the privileged tier.
+#
+#   hr-oracle run --provider crates/hr-testkit/oracle/hyperrepo.toml \
+#       --ignore-ref-prefix refs/remotes/origin/ ...
+#
+# A hyperrepo common dir has one remote, `origin` (the node mirror), and
+# the agent advances refs/remotes/origin/* for pinned refs. The plain
+# twin has neither, so those refs are named as the provider's own. The
+# stack below pins no ref, so none exists; the option is there for a run
+# that pins one.
+#
+# Run as root on the Linux VM with, first in PATH, the binaries of the
+# build under test (hyperrepo-server, hr-holder, snapfs, hyperrepod, hr,
+# hr-fsmonitor) and this directory (for hr-oracle-stack): the oracle
+# passes PATH and nothing else of the caller's environment to these
+# snippets, and runs create and remove in the scratch directory and
+# events in the worktree.
+#
+# Every state of the stack lives below $HR_ORACLE_SCRATCH. Mount points
+# are below /tmp (the rig's AppArmor profile; see hr_api::Config::rig),
+# in a directory named after a hash of the scratch path, so that two runs
+# on one machine never share a run directory or a slot root.
+#
+# The oracle's contract for `create` (crates/hr-oracle/README.md): the
+# worktree at $HR_ORACLE_WORKTREE, every branch and tag of the source as a
+# local ref, no remote, HEAD at $HR_ORACLE_COMMIT (on the branch when it
+# names one), clean. The worktree appears there as the symlink that
+# `hr create --link` makes to its slot.
+#
+# The hook prints nothing when the agent is down (hr-fsmonitor is silent
+# unless HR_FSMONITOR_VERBOSE is set), so a git command between
+# agent-stop and agent-start has the stderr of its plain twin.
+
+create = '''
+set -eu
+hr-oracle-stack start
+# Local refs: the oracle compares them with the plain twin's. Objects are
+# already reachable through the node mirror, so this fetch copies refs.
+git --git-dir="$HR_VOLUME/.hyperrepo/repo.git" fetch -q "$HR_ORACLE_SOURCE" \
+    '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+# `git -C`, not `--git-dir`: the oracle's fixture is not bare.
+if git -C "$HR_ORACLE_SOURCE" show-ref -q --verify "refs/heads/$HR_ORACLE_COMMIT"; then
+    hr --config "$HR_CONFIG" create --base "refs/heads/$HR_ORACLE_COMMIT" \
+        --branch "$HR_ORACLE_COMMIT" --link "$HR_ORACLE_WORKTREE"
+else
+    hr --config "$HR_CONFIG" create --base "$HR_ORACLE_COMMIT" \
+        --link "$HR_ORACLE_WORKTREE"
+fi
+'''
+
+remove = '''
+set -u
+cd /
+hr-oracle-stack start
+hr --config "$HR_CONFIG" remove --force "$HR_ORACLE_WORKTREE"
+hr-oracle-stack stop
+'''
+
+# No settle command: a provider that needs one to be correct is defective.
+
+[env]
+HR_CONFIG = "${HR_ORACLE_SCRATCH}/config.toml"
+HR_VOLUME = "${HR_ORACLE_SCRATCH}/volume"
+
+# Events the generator may run between operations. After each, the
+# worktree must show what it showed before. Each starts with `cd /`: the
+# oracle runs events with the worktree as the working directory, and a
+# shell inside the mount would make every unmount busy. A snippet that
+# fails is an environment error of the run, not a divergence.
+#
+# The generator draws events in any order: `audit`, `remount` or
+# `session-loss` can follow `agent-stop` with no `agent-start` between.
+# Every event that asks the agent therefore starts first what an earlier
+# event stopped (`hr-oracle-stack start` does nothing when all is up).
+# It starts nothing that died on its own: that is a failure of the build
+# under test, the stack script exits 3 on it, and the event fails. The
+# last step of every run, `hr-oracle-stack stop` in `remove`, looks too.
+#
+# The oracle's `handle_open` operation keeps a file of the worktree open
+# across events. `hr detach` then leaves the worktree mounted and exits
+# 1, as it must (a busy mount is never detached lazily), and `remount`
+# and `session-loss` fail with what `hr` said: an event that did not
+# happen is not counted as one that did, whoever holds the mount. Any
+# other failure of `hr detach` fails them the same way. So a run whose
+# operation list draws one of the two while a handle is open ends there
+# with an environment error. So does a shrink: a candidate list that
+# lost a `handle_close` holds the file open at the event, and a run that
+# had found a divergence then ends with exit 2, with its replay file
+# and without its summary or a shrunk file (crates/hr-testkit/README.md).
+# Which is wrong, the list, the shrinker or the event, is the oracle's
+# to decide; the provider does not decide it by passing.
+[events]
+# Unmount and mount every worktree again: the lower is cached or not,
+# origin attributes are stripped (INV-INODE-STABLE). `hr detach` prints
+# what stayed mounted on stdout; it goes to stderr here, which is what
+# the oracle shows of a snippet that failed.
+remount = 'cd / && hr-oracle-stack start && hr --config "$HR_CONFIG" detach >&2 && hr --config "$HR_CONFIG" attach > /dev/null'
+# Kill the agent without warning and leave it down: until agent-start the
+# hook fails and git scans (INV-UNTRACKED-CACHE, "a hook failure across a
+# deletion", needs operations in this window).
+agent-stop = 'cd / && hr-oracle-stack kill hyperrepod'
+# Start whatever is down and wait until it answers.
+agent-start = 'cd / && hr-oracle-stack start'
+# Kill snapfs; the holder parks requests until the next one attaches.
+snapfs-kill = 'cd / && hr-oracle-stack kill snapfs && hr-oracle-stack start'
+# Lose the session: unmount the worktrees, kill the holder, start a new
+# session and attach over it (architecture, section 5.7). The holder is
+# killed only after every worktree is unmounted: killing it under a
+# mounted overlay would be a session loss the product does not survive
+# by design.
+session-loss = 'cd / && hr-oracle-stack start && hr --config "$HR_CONFIG" detach >&2 && hr-oracle-stack kill hr-holder && hr-oracle-stack start && hr --config "$HR_CONFIG" attach > /dev/null'
+# Drop dentries and inodes: the kernel asks snapfs again.
+drop-caches = 'cd / && sync && echo 2 > /proc/sys/vm/drop_caches'
+# The configuration audit and every other check of hr doctor
+# (R-ENG-NO-HIDDEN-GIT-MODES): exit 1 on a failure.
+audit = 'cd / && hr-oracle-stack start && hr --config "$HR_CONFIG" doctor > /dev/null'

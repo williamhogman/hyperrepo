@@ -1,0 +1,474 @@
+# hyperrepo performance contract.
+#
+# Status: Proposed (2026-11-19). Every threshold here is an agent target.
+# The owner decided the goal only ([D5], [D6] in
+# design documentation), not any number.
+# This file is the single home of budget ids and thresholds
+# (R-DOC-ONE-HOME). They are shown once in docs/north-star/03-performance.md;
+# every other doc cites the budget id. The docs gate (tools/check_docs.py)
+# checks the fields below and that both files list the same ids.
+# Rows come from docs/design/register.json and docs/design/01-architecture.md
+# section 14.
+#
+# Tiers
+#   every-change  A deterministic counter: system calls, daemon requests,
+#                 network requests, files or bytes. It runs on every change
+#                 and does not depend on machine load.
+#   on-demand     Wall clock, bytes or ratios on the reference machine
+#                 (open: Q-OPS-1), with a control arm from the same run.
+#   milestone     The full workload at a milestone gate (scale, density,
+#                 long simulations).
+#
+# States
+#   target    An ambition, the same as the marker [M]. It guides design. It
+#             may not be reported as achieved and cannot fail a change.
+#   measured  The product (not a spike prototype) was measured under this
+#             budget's own workload, with method and variance on record.
+#   enforced  A named gate fails when the budget is exceeded. The `gate`
+#             field is then required.
+#   Every budget below is `target`: no hyperrepo code has been measured yet.
+#   A spike number is a basis for a threshold, never a measurement of it.
+#
+# How budgets change (docs/policy/change-control.md, section "Budgets")
+#   - This file is in the protected set: a change to it is its own change.
+#   - Adding a budget, or target -> measured: the measurement and one checker.
+#   - Tightening a threshold: evidence that the new value holds, one checker.
+#   - To enforced: the gate rollout (off, observe, enforce).
+#   - Loosening an enforced threshold, or leaving enforced: reserved for the
+#     owner (Q-GOV-3).
+#   - A target shown to be physically out of reach: an ADR with the
+#     arithmetic. It is never quietly edited.
+#   - Ids are never renamed or reused. A removed budget leaves a tombstone
+#     comment that says what replaced it.
+#   - Wall-clock thresholds are set from measured variance on the reference
+#     machine, never from a round number and never from a loaded machine.
+#
+# Fields
+#   Required: metric, threshold, workload, tier, state, basis.
+#   Optional: percentile, unit, baseline (measured status quo with source),
+#   control (the control arm reported with every result; every wall-clock
+#   budget names a plain stock checkout or the stock git step that does the
+#   same job, and some also name a btrfs snapshot), decided_by (the ADR
+#   whose decision this budget defends; every ADR named here is Proposed or
+#   Deferred), gate (required once enforced).
+#
+# Evidence short names used in `baseline` and `basis`
+#   fuse   spikes/fuse-perop/REPORT.md
+#   ovl    spikes/overlay-erofs/SUMMARY.md
+#   idx    spikes/git-index-contract/SUMMARY.md
+#   store  spikes/store-formats/SUMMARY.md
+#   snap   spikes/snapshot-baseline/SUMMARY.md
+#   proto  spikes/lazy-worktree-prototype/SUMMARY.md and results/ (a prototype)
+#   rk     docs/design/proposals/reconciled-refutation-kernel-perf-and-ops.md
+#   rg     docs/design/proposals/reconciled-refutation-git-and-change-tracking.md
+#   rc     checks reported in docs/design/01-architecture.md, sections 1 and 20.
+#          Their scripts are not on disk yet (ledger row T109), so a value
+#          that rests only on rc counts as [M]
+#   arch   docs/design/01-architecture.md
+#   The spikes ran 2026-11-17 to 2026-11-19 on a shared Lima VM (kernel
+#   7.0.0-15, arm64, 12 vCPU, 24 GiB, ext4, git 2.53.0) against the monorepo
+#   at deadbeef (100,000 index entries, 13,000 directories). Counters from
+#   those runs are exact. Wall-clock values are indications only.
+
+# ---------------------------------------------------------------------------
+# Tier: every-change (deterministic counters)
+# ---------------------------------------------------------------------------
+
+[budget.B-CREATE-PERFILE-OPS]
+metric = "Create-path system calls that scale with the number of files"
+threshold = "0, max"
+percentile = "max"
+unit = "system calls"
+workload = "Trees of 10k, 100k and 1M files; the counts must be equal"
+tier = "every-change"
+state = "target"
+baseline = "100,000 file creations by stock git worktree add (one per index entry) [idx]"
+basis = "R-PERF-NO-PER-FILE-WORK-ON-CREATE; creation copies one template and makes one mount (arch section 11.1)"
+
+[budget.B-CREATE-NET-RPCS]
+metric = "Network requests during create"
+threshold = "0, max"
+percentile = "max"
+unit = "requests"
+workload = "Create at a commit whose trees are on the node"
+tier = "every-change"
+state = "target"
+baseline = "A fetch precedes stock creation (not counted)"
+basis = "Trees of pinned refs are already present; creation checks them from memory (arch section 11.1 step 1)"
+decided_by = "ADR 0029"
+
+[budget.B-WARM-DAEMON-ROUNDTRIPS]
+metric = "snapfs requests in rg -j1 -l TODO and in find, repeated until two passes send equal counts, with no memory limit"
+threshold = "0 for rg and 1 for find, max"
+percentile = "max"
+unit = "requests per pass"
+workload = "c5 mount of one commit"
+tier = "every-change"
+state = "target"
+baseline = "479,112 (rg) and 65,579 (find) in one pass on a fresh mount with naive FUSE settings [fuse]"
+basis = "Spike snapfs in configuration c5, second pass: 0 requests for rg, 1 STATFS for find [fuse]; fixed-point definition from finding 9 of [rk]. A spike daemon, not the product"
+decided_by = "ADR 0004"
+
+[budget.B-WARM-WORKTREE-ROUNDTRIPS]
+metric = "The same two counts as B-WARM-DAEMON-ROUNDTRIPS, taken through a worktree"
+threshold = "0 for rg and 1 for find, max"
+percentile = "max"
+unit = "requests per pass"
+workload = "Warm worktree"
+tier = "every-change"
+state = "target"
+baseline = "0 on a plain checkout (no daemon exists)"
+basis = "The overlay adds no request over a warm lower [rk]; pass bar of S1"
+decided_by = "ADR 0003"
+
+[budget.B-SECOND-WORKTREE-ROUNDTRIPS]
+metric = "snapfs requests in the first crawl of a new worktree at a commit that was already crawled"
+threshold = "0, max"
+percentile = "max"
+unit = "requests"
+workload = "Second worktree at the same commit"
+tier = "every-change"
+state = "target"
+baseline = "btrfs snapshot arm: 64,250 device read requests and 832 MB per new worktree [snap]"
+basis = "Four fresh overlays over a warm spike snapfs sent 0 requests each [rk]; the prototype's second worktree sent 0 [proto]; pass bar of S1"
+decided_by = "ADR 0003"
+
+[budget.B-PREWARMED-CRAWL-ROUNDTRIPS]
+metric = "snapfs requests in the first rg -l TODO at a pre-warmed commit"
+threshold = "64, max"
+percentile = "max"
+unit = "requests"
+workload = "New pinned commit after pre-warm"
+tier = "every-change"
+state = "target"
+baseline = "Without pre-warm: 175,050 on a fresh mount [fuse]; 62,833 at a commit 100 back with file inodes named by blob id [proto, SUMMARY.md]"
+basis = "Pre-warm lists every directory, probes the traced names and reads new files; the allowance covers names outside the traced list. Unmeasured; pass bar of S16"
+decided_by = "ADR 0011"
+
+[budget.B-WRITE-PATH-ROUNDTRIPS]
+metric = "snapfs requests per write-side operation on cached paths"
+threshold = "1 per copy-up, 1 per exclusive call on a base name, 1 per new name in a base directory; else 0"
+percentile = "max"
+unit = "requests per operation"
+workload = "Scripted edits, atomic saves and mkdir -p"
+tier = "every-change"
+state = "target"
+baseline = "0 on a plain checkout (no daemon exists)"
+basis = "Findings 1 and 13 of [rk]: one FUSE_IOCTL at copy-up, one forced-revalidation LOOKUP, one negative LOOKUP; measured 1, 1, 1 on the spike stack"
+decided_by = "ADR 0003, ADR 0009"
+
+[budget.B-STATUS-LSTAT]
+metric = "lstat calls by a vouched git status on paths the hook did not name"
+threshold = "0, max"
+percentile = "max"
+unit = "lstat calls"
+workload = "Clean worktree"
+tier = "every-change"
+state = "target"
+baseline = "100,000 lstat calls per status on a plain checkout [idx]"
+basis = "A vouched status on a stand-in worktree made 3 stat calls in all and 0 lstat on tracked files [idx]; pass bar of S5"
+decided_by = "ADR 0023"
+
+[budget.B-STATUS-CLEAN-WRITES]
+metric = "opendir calls and index writes by git status"
+threshold = "0 opendir and 0 index writes, max"
+percentile = "max"
+unit = "calls and writes"
+workload = "Clean new worktree"
+tier = "every-change"
+state = "target"
+baseline = "13,000 opendir calls per status on a plain checkout [idx]; 1 and 1 with a root probe [rk, rc]"
+basis = "With the narrowed rule 2 a clean worktree gets an empty answer; an empty answer rewrote nothing in the repair check [rc]; pass bar of S5"
+decided_by = "ADR 0023"
+
+[budget.B-SLASH-SHARE]
+metric = "Share of fsmonitor hook answers that are / (git must then check every path)"
+threshold = "1%, max"
+percentile = "max"
+unit = "percent of answers"
+workload = "Scripted agent session"
+tier = "every-change"
+state = "target"
+baseline = "44 to 69 of 1,070 answers under the earlier rules [rg]"
+basis = "The creation stamp and pre-created top-level directories remove the first-status and first-edit cases; root-level churn remains. Unmeasured; pass bar of S2"
+decided_by = "ADR 0023"
+
+[budget.B-ATTACH-CONTENT-READS]
+metric = "File content reads by the first git status after attach"
+threshold = "The number of files copied up in place since the last attach, max"
+percentile = "max"
+unit = "content reads"
+workload = "Attach after edits"
+tier = "every-change"
+state = "target"
+baseline = "Without the decision: every copied-up file is read at every attach [rc]"
+basis = "Removing the origin handle makes the inode number change once per file [rc]; pass bar of S1"
+decided_by = "ADR 0008, ADR 0035"
+
+[budget.B-GIT-OPENDIR]
+metric = "opendir calls by the checkout, commit and merge hooks"
+threshold = "0, max"
+percentile = "max"
+unit = "opendir calls"
+workload = "git switch -c"
+tier = "every-change"
+state = "target"
+baseline = "13,000 with git-lfs defaults [idx]"
+basis = "lfs.setlockablereadonly=false removes the listing [idx]"
+decided_by = "ADR 0024"
+
+[budget.B-MISS-REQUESTS]
+metric = "Network requests in a crawl with blobs absent"
+threshold = "64, max, at any tree size and any reader speed"
+percentile = "max"
+unit = "requests"
+workload = "Cold rg"
+tier = "every-change"
+state = "target"
+baseline = "95,000 at one request per blob (the unique blobs of the tree)"
+basis = "At most 32 miss batches, then at most 32 bulk calls (arch section 5.5); pass bar of S4"
+decided_by = "ADR 0029"
+
+[budget.B-COLD-FETCH-REQUESTS]
+metric = "Network requests to make a pinned ref present"
+threshold = "32, max, at any tree size"
+percentile = "max"
+unit = "requests"
+workload = "Empty node store"
+tier = "every-change"
+state = "target"
+baseline = "95,000 at one request per blob (the unique blobs of the tree)"
+basis = "One GetTrees call and segment streams (arch section 9.2)"
+decided_by = "ADR 0028"
+
+# ---------------------------------------------------------------------------
+# Tier: on-demand (reference machine, with control arms)
+# ---------------------------------------------------------------------------
+
+[budget.B-CREATE-WARM]
+metric = "hr create, detached HEAD, template present: request until reply"
+threshold = "p50 2.5 ms, p99 10 ms"
+percentile = "p50, p99"
+unit = "ms"
+workload = "1, 15 and 50 creations at once on the monorepo tree"
+tier = "on-demand"
+state = "target"
+baseline = "Stock git worktree add on ext4: 4.8 s (3.6 to 14.6 across runs) [idx]. btrfs snapshot worktree: 3.7 ms median, 11 ms p99 [snap]"
+control = "Stock git worktree add on plain ext4 and a btrfs snapshot worktree, same run, same machine"
+basis = "Sum of step budgets 0.25 + 0.4 + 0.06 + 0.9 + 0.3 + 0.05 = 1.96 ms (arch section 11.1). Prototype: 1.26 ms median in a quiet run [proto]"
+
+[budget.B-R0]
+metric = "Create request until git status --porcelain returns empty (readiness level R0)"
+threshold = "p50 50 ms, p99 150 ms"
+percentile = "p50, p99"
+unit = "ms"
+workload = "Monorepo tree, template present"
+tier = "on-demand"
+state = "target"
+baseline = "btrfs snapshot worktree: 221 ms median [snap]. Stock git: creation (seconds) plus a 130 ms status [idx]"
+control = "Plain ext4 checkout and a btrfs snapshot worktree, same run, same machine"
+basis = "1.96 ms creation + 0.5 to 1.7 ms hook process [idx] + 3 ms upper walk [ovl] + 37 ms vouched status [idx] = 42.5 to 43.7 ms; the rule 2 fallback adds a 13.6 ms index write [idx]. Prototype: 33.1 ms median in a quiet run [proto]; pass bar of S5"
+decided_by = "ADR 0020"
+
+[budget.B-STATUS-AGED]
+metric = "Vouched git status with 6,970 paths in the seen set"
+threshold = "p50 150 ms"
+percentile = "p50"
+unit = "ms"
+workload = "After a checkout across 1,000 commits"
+tier = "on-demand"
+state = "target"
+baseline = "Plain ext4 status: 130 ms [idx]"
+control = "Plain ext4 checkout at the same commit, same run"
+basis = "Status with the upper-walk hook at 1,000 dirty paths: 126 to 152 ms [ovl]; pass bar of S13"
+decided_by = "ADR 0037"
+
+[budget.B-RG-WARM]
+metric = "Warm rg -l TODO in a worktree, as a ratio to the same command on plain ext4"
+threshold = "ratio 1.1, max"
+percentile = "max of medians"
+unit = "ratio"
+workload = "Warm worktree on the monorepo tree"
+tier = "on-demand"
+state = "target"
+baseline = "Plain ext4: 0.100 s [fuse]"
+control = "Plain ext4 checkout, same run (the denominator)"
+basis = "Spike snapfs in configuration c5: 0.098 s against 0.100 s on ext4, ratio 1.0 [fuse]"
+
+[budget.B-FIRST-CRAWL-NEW-WORKTREE]
+metric = "First rg -l TODO in a new worktree at a crawled commit, as a ratio to warm ext4"
+threshold = "ratio 3, max"
+percentile = "max of medians"
+unit = "ratio"
+workload = "1 and 12 threads; 8 worktrees at once"
+tier = "on-demand"
+state = "target"
+baseline = "Warm plain ext4: 0.13 to 0.25 s. Later passes through an overlay on the spike snapfs: 0.12 to 0.43 s. First pass through an overlay on ext4: 0.24 to 0.33 s [rk]"
+control = "Warm plain ext4 checkout (the denominator) and an overlay on ext4, same run"
+basis = "First crawls took 0.5 to 6.1 s [rk], up to about 47 times warm ext4; the overlay-on-ext4 control was about 2 times its second pass. Quiet prototype runs took 0.12 to 0.14 s, and one collapsed run took 35.0 s [proto] (Q-FS-6). Ratio 3 is an unmeasured target; S1 reports the measurement and the threshold is re-set from it (Q-FS-5)"
+decided_by = "ADR 0003"
+
+[budget.B-FRESH-CRAWL]
+metric = "First rg -l TODO at a commit new to the node and not pre-warmed"
+threshold = "p50 2.5 s"
+percentile = "p50"
+unit = "s"
+workload = "Blobs present on the node"
+tier = "on-demand"
+state = "target"
+baseline = "Cold rg on plain ext4 after drop_caches: 1.81 to 2.92 s [fuse]"
+control = "Plain ext4 checkout, warm and after drop_caches, same run"
+basis = "Fresh spike mount: 1.1 to 1.2 s with 4 to 12 request threads, 2.0 s with one [fuse]"
+
+[budget.B-PREWARM]
+metric = "Ref event until the kernel caches of the commit are warm"
+threshold = "p50 4 s, p99 10 s"
+percentile = "p50, p99"
+unit = "s"
+workload = "New commit on a pinned ref"
+tier = "on-demand"
+state = "target"
+baseline = "None: stock git has no such step. Fresh find on the spike mount: 0.39 to 1.4 s [fuse]"
+control = "Stock git fetch of the same commit into a plain ext4 clone and a checkout of it, then the same crawl, same run"
+basis = "About 26,000 READDIRPLUS plus about 50,000 name probes at up to 46 microseconds each [fuse], plus reads of new blobs. Unmeasured; pass bar of S16"
+decided_by = "ADR 0011"
+
+[budget.B-REMOVE]
+metric = "hr remove --force: request until the caller is answered"
+threshold = "p50 5 ms, p99 50 ms"
+percentile = "p50, p99"
+unit = "ms"
+workload = "Worktree with 512 MiB of dirty data"
+tier = "on-demand"
+state = "target"
+baseline = "git worktree remove on ext4: 0.59 s clean, 1.3 to 2.0 s with 50,000 extra files; btrfs delete: 65 to 237 ms dirty [snap]. Overlay unmount after a checkout: 2.0 to 2.5 s [ovl]"
+control = "git worktree remove --force on plain ext4 and a btrfs snapshot delete, same run"
+basis = "A bind plus a plain unmount of the slot: 0.2 ms under a hold mount [rc, no script on disk]. The guard (one unvouched status, 130 ms [idx]) and the sync are outside the budget; pass bar of S7"
+decided_by = "ADR 0032"
+
+[budget.B-PAGECACHE-SHARE]
+metric = "Page-cache growth when a second worktree reads the whole tree"
+threshold = "1% of tree bytes, max"
+percentile = "max"
+unit = "percent of tree bytes"
+workload = "Second worktree at the same commit"
+tier = "on-demand"
+state = "target"
+baseline = "btrfs snapshot arm: 100% per snapshot (832 MB re-read, 1.0 GB of page cache) [snap]"
+control = "btrfs snapshot worktree, same run"
+basis = "One inode per path and content: a second overlay of the same lower read 0 bytes [ovl]; pass bar of S1"
+decided_by = "ADR 0006"
+
+[budget.B-INGEST]
+metric = "Push to main until the commit is creatable on a node"
+threshold = "p50 2 s, p99 10 s"
+percentile = "p50, p99"
+unit = "s"
+workload = "Live upstream"
+tier = "on-demand"
+state = "target"
+baseline = "Unknown: nothing measured the status quo"
+control = "Stock git fetch of the same push into a plain ext4 clone, then git worktree add, same run"
+basis = "Webhook, fetch, a gix diff in tens of microseconds, one closure delta [store]; the upstream fetch dominates and is unmeasured"
+decided_by = "ADR 0028"
+
+[budget.B-NODE-STORE-BYTES]
+metric = "Node store bytes, mirror and templates included"
+threshold = "20 GiB, max"
+percentile = "max"
+unit = "GiB"
+workload = "30 days at high daily commit churn, 150 worktrees"
+tier = "on-demand"
+state = "target"
+baseline = "Baseline large-repo mirror (~4 GiB)"
+basis = "Estimated from mirror, tree closure, 30-day delta log, and cached templates"
+decided_by = "ADR 0020, ADR 0026"
+
+[budget.B-COLD-NODE-READY]
+metric = "Empty node until it is schedulable"
+threshold = "p50 120 s at 1 Gbit/s"
+percentile = "p50"
+unit = "s"
+workload = "Mirror, pinned refs and pre-warm on an empty node"
+tier = "on-demand"
+state = "target"
+baseline = "Unknown: no cold node was measured"
+control = "Stock git clone of the same mirror over the same link and one checkout, same run"
+basis = "4.63 GB at 1 Gbit/s is 37 s of transfer; pack indexing, pre-warm and one template bake are unmeasured (arch section 14); pass bar of S9"
+decided_by = "ADR 0016, ADR 0025"
+
+# ---------------------------------------------------------------------------
+# Tier: milestone (full workload at a milestone gate)
+# ---------------------------------------------------------------------------
+
+[budget.B-DENSITY-150]
+metric = "hr create with 150 live worktrees"
+threshold = "p99 10 ms"
+percentile = "p99"
+unit = "ms"
+workload = "50 creations at once with 150 worktrees live"
+tier = "milestone"
+state = "target"
+baseline = "btrfs snapshot ioctl at 150 live snapshots: 2.7 ms median [snap]"
+control = "Stock git worktree add on plain ext4 with 150 live worktrees, and a btrfs snapshot worktree with 150 live snapshots, same run"
+basis = "Overlay mount: 73 to 204 microseconds at 150 live mounts [ovl]. Prototype create with 150 live: 2.0 to 2.8 ms median [proto, SUMMARY.md]; pass bar of S8"
+
+[budget.B-MEMORY-PER-WORKTREE]
+metric = "Kernel memory per crawled worktree"
+threshold = "1 KiB per entry, max"
+percentile = "max"
+unit = "bytes per tree entry"
+workload = "150 crawled worktrees"
+tier = "milestone"
+state = "target"
+baseline = "btrfs snapshot: 1,213 bytes per entry [snap]"
+control = "btrfs snapshot worktree, same crawl"
+basis = "Overlay: 908 bytes per walked entry, 94.3 MB of slab for 100,000 entries [ovl]; pass bar of S8"
+
+[budget.B-MEMORY-PER-COMMIT]
+metric = "Kernel memory per further crawled commit"
+threshold = "1 KiB per entry, max"
+percentile = "max"
+unit = "bytes per tree entry"
+workload = "50 commits crawled on one node"
+tier = "milestone"
+state = "target"
+baseline = "None: a stock checkout has no shared base"
+basis = "915 bytes per entry derived: 94 to 96 MB of directory inodes, dentries, listings and negative dentries for 100,000 entries [rk]; pass bar of S8"
+decided_by = "ADR 0011"
+
+[budget.B-SCALE-1M-R0]
+metric = "Readiness level R0 (B-R0) on a tree of 1M files"
+threshold = "p50 120 ms"
+percentile = "p50"
+unit = "ms"
+workload = "Synthetic 1M-file tree, template present"
+tier = "milestone"
+state = "target"
+baseline = "btrfs snapshot at 1M files: 13.8 ms create, 3.0 s first status [snap]"
+control = "Plain ext4 checkout and a btrfs snapshot worktree of the same tree, same run"
+basis = "13.0 ms template copy + 1.1 ms other steps + 4.7 ms hook and walk + 77 ms vouched status = 95.8 ms [idx]; the rule 2 fallback adds a 95.9 MB index write, 317 ms without skipHash [idx]; pass bar of S8"
+
+[budget.B-COLD-NODE-FILES]
+metric = "Empty node store until a snapshot is listable; a part of B-COLD-NODE-READY"
+threshold = "p50 1 s"
+percentile = "p50"
+unit = "s"
+workload = "Trees only"
+tier = "milestone"
+state = "target"
+baseline = "None: a stock clone has no trees-only state"
+control = "The control of B-COLD-NODE-READY: the clone step alone, without the checkout, same run"
+basis = "One GetTrees closure of 3.43 MB of tree records [store]. A caller sees this state only if Q-GIT-2 is answered yes"
+
+[budget.B-MIRROR-PACKS]
+metric = "Packs in the node mirror"
+threshold = "32, max"
+percentile = "max"
+unit = "packs"
+workload = "30 simulated days of fetches"
+tier = "milestone"
+state = "target"
+baseline = "Tens of thousands of loose packs when unmaintained"
+basis = "A geometric repack above 16 packs keeps a logarithmic number of packs (arch section 8.1); pass bar of S9"
+decided_by = "ADR 0025"

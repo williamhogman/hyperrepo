@@ -1,0 +1,313 @@
+// The node-to-server protocol of hyperrepo (architecture, section 9.2).
+//
+// Rules that hold for every message:
+//
+// - An object id is raw bytes: 20 for a git oid, 32 for an LFS SHA-256.
+//   Lists of ids are concatenated into one bytes field.
+// - A tree record and a blob frame travel verbatim in the encoding of
+//   hr-store (crates/hr-store/FORMAT.md). The receiver verifies each
+//   against its content address before anything can read it. The server
+//   never sends a derived artifact (an index, a manifest).
+// - No call fetches one object when a batch is knowable. In budgets a
+//   request is one BlobBatch message on a GetBlobs stream, or one call of
+//   any other kind.
+// - A field is never renumbered or reused. A new field has a default that
+//   keeps old peers correct. A change that cannot do that is a new package
+//   (hyperrepo.v2) served beside this one. The test tests/wire_lock.rs
+//   compares every field, enum value and method with wire.lock beside
+//   this file and fails on a removal or a change.
+// - Names are UTF-8: a ref name and a ref pattern are proto3 strings
+//   (ResolveRefRequest.refs, Resolved.ref, WatchRefsRequest.patterns,
+//   RefEvent.ref). Git accepts ref names that are not valid UTF-8; such
+//   a name cannot be sent or received here. The call fails with a
+//   decoding error; it never names another ref.
+// - An enum value the receiver does not know is read as UNSPECIFIED, and
+//   UNSPECIFIED fails the item it belongs to: an unknown ingest state is
+//   not mountable, an unknown lease state is not a grant.
+// - A stream message with a oneof may only gain parts in a new package:
+//   a message in which the receiver finds no part it knows is an error
+//   that ends the transfer, never something to skip. Skipping an unknown
+//   part of a TreeChunk could mark an incomplete root complete. The
+//   wire lock test refuses a new part of a oneof it has locked.
+// - Versions travel with every call, as gRPC request metadata:
+//   hr-protocol-version (the client's hr_proto::PROTOCOL_VERSION) and
+//   hr-accept-store-format (the hr-store format the client reads). A
+//   server that speaks another protocol version or stores another format
+//   refuses the call with FAILED_PRECONDITION and the trailer
+//   hr-refused: version. No record or frame is ever sent under a format
+//   the receiver did not name.
+syntax = "proto3";
+
+package hyperrepo.v1;
+
+service Hyperrepo {
+  // Many names per call. The response carries the server's versions and
+  // mirror URL, for doctor; the version check itself is the metadata of
+  // every call. With `ingest` set, a ref or commit the mirror lacks makes
+  // the server fetch from upstream once before it answers UNKNOWN.
+  rpc ResolveRef(ResolveRefRequest) returns (ResolveRefResponse);
+
+  // One stream per node. The server sends every ref event after the
+  // cursor, then live events, and a heartbeat when idle.
+  rpc WatchRefs(WatchRefsRequest) returns (stream RefEvent);
+
+  // One call per commit: a closure delta. Every tree record reachable
+  // from the root and from no have root, then the commit's ignore and
+  // attribute blobs, then one TreesDone.
+  rpc GetTrees(GetTreesRequest) returns (stream TreeChunk);
+
+  // Blob batches. A client keeps at most four streams open and sends one
+  // BlobBatch per neighbour set; the server answers each batch with one
+  // or more BlobChunk messages, the last marked.
+  rpc GetBlobs(stream BlobBatch) returns (stream BlobChunk);
+
+  // Bulk transfer for pinned refs and cold nodes: the frames a node with
+  // the have roots lacks, as one byte stream of whole frames, resumable
+  // by stream id and offset.
+  rpc GetSegments(GetSegmentsRequest) returns (stream SegmentChunk);
+
+  // Every record base of a node in one call, renewed hourly.
+  rpc Lease(LeaseRequest) returns (LeaseResponse);
+}
+
+// What the server is. Sent with every ResolveRefResponse, for people and
+// for doctor. Peers do not negotiate with it: see the header.
+message ServerInfo {
+  // Version of this protocol's semantics: 1.
+  uint32 protocol_version = 1;
+  // hr_store::FORMAT_VERSION of the records and frames the server sends.
+  uint32 store_format_version = 2;
+  // The git URL of the server's mirror, for the node mirror's fetches.
+  string mirror_url = 3;
+  // The server's build version, for events and doctor.
+  string server_version = 4;
+}
+
+enum IngestState {
+  INGEST_STATE_UNSPECIFIED = 0;
+  // Trees and blobs are in the server store: the commit can be mounted.
+  INGEST_STATE_INGESTED = 1;
+  // The commit is in the mirror and its ingest is queued or running. The
+  // caller asks again, or waits for the ref event.
+  INGEST_STATE_PENDING = 2;
+  // No such ref, or the commit is not reachable in the mirror.
+  INGEST_STATE_UNKNOWN = 3;
+  // The commit is refused for lazy mounting: its attributes ask for a
+  // working-tree conversion other than LFS (architecture, section 7.6).
+  INGEST_STATE_REFUSED = 4;
+}
+
+message ResolveRefRequest {
+  string repository = 1;
+  // Full ref names, for example refs/heads/main.
+  repeated string refs = 2;
+  // Commit ids, 20 bytes each, concatenated.
+  bytes commits = 3;
+  // Ask the server to ingest any item that is PENDING or reachable and
+  // not ingested, and to answer when that ingest ends or the deadline of
+  // the call passes. False only resolves.
+  bool ingest = 4;
+}
+
+message Resolved {
+  // The ref name asked for; empty for an item of `commits`.
+  string ref = 1;
+  // The commit, 20 bytes. Empty when state is UNKNOWN for a ref.
+  bytes commit = 2;
+  // The commit's root tree, 20 bytes. Set when state is INGESTED.
+  bytes root_tree = 3;
+  IngestState state = 4;
+  // Why, when state is REFUSED: for people and for the error message.
+  string refusal = 5;
+}
+
+message ResolveRefResponse {
+  ServerInfo server = 1;
+  // One item per requested ref, in request order, then one per requested
+  // commit, in request order.
+  repeated Resolved items = 2;
+}
+
+message WatchRefsRequest {
+  string repository = 1;
+  // Ref patterns in git's glob form, for example refs/heads/main or
+  // refs/heads/*.
+  repeated string patterns = 2;
+  // The cursor of the last event the node handled; 0 for a new node. The
+  // server replays every later event still in its log; if the cursor is
+  // older than the log, the first event has `reset` set and the node
+  // resolves its pinned refs again.
+  uint64 cursor = 3;
+}
+
+message RefEvent {
+  // Strictly increasing per repository.
+  uint64 cursor = 1;
+  // The ref that moved. Empty for a heartbeat, which carries only the
+  // cursor.
+  string ref = 2;
+  // 20 bytes, or empty when the ref was created.
+  bytes old_commit = 3;
+  // 20 bytes, or empty when the ref was deleted.
+  bytes new_commit = 4;
+  // The root tree of new_commit. The event is published after the
+  // commit's ingest, so it is always mountable.
+  bytes root_tree = 5;
+  // When the server finished the ingest, milliseconds since the Unix
+  // epoch. B-INGEST is measured from the push to this instant and on.
+  uint64 ingested_unix_ms = 6;
+  // The cursor in the request was older than the server's log.
+  bool reset = 7;
+}
+
+message GetTreesRequest {
+  string repository = 1;
+  // The root tree wanted, 20 bytes.
+  bytes root_tree = 2;
+  // Root trees whose whole closure the node holds, 20 bytes each,
+  // concatenated, at most 16. The server sends no record reachable from
+  // any of them.
+  bytes have_roots = 3;
+  // The commit the root belongs to, 20 bytes. The server needs it to
+  // pick the ignore and attribute blobs; may be empty, then none are
+  // sent.
+  bytes commit = 4;
+}
+
+message TreeRecords {
+  // hr-store tree records, each verbatim.
+  repeated bytes records = 1;
+}
+
+message TreesDone {
+  // Tree records sent on this stream.
+  uint64 records = 1;
+  // Ignore and attribute blobs sent on this stream.
+  uint64 aux_blobs = 2;
+}
+
+message TreeChunk {
+  oneof part {
+    // About 256 KiB of records per message.
+    TreeRecords trees = 1;
+    // Whole hr-store blob frames, concatenated: every .gitignore and
+    // .gitattributes blob of the commit that the have roots do not
+    // reach. Sent after the last tree record.
+    bytes aux_frames = 2;
+    // The last message. A stream that ends without it is incomplete, and
+    // the node must not mark the root complete.
+    TreesDone done = 3;
+  }
+}
+
+message BlobBatch {
+  // Set on the first message of a stream; later messages leave it empty.
+  string repository = 1;
+  // Chosen by the client, unique within the stream.
+  uint64 batch_id = 2;
+  // Git blob oids, 20 bytes each, concatenated.
+  bytes blob_oids = 3;
+  // LFS object ids, 32 bytes each, concatenated.
+  bytes lfs_ids = 4;
+}
+
+message BlobChunk {
+  uint64 batch_id = 1;
+  // A piece of the batch's frame stream. The client concatenates the
+  // pieces of one batch in arrival order and splits the result at frame
+  // boundaries. A frame is cut across messages only when it alone exceeds
+  // the chunk size.
+  bytes frames = 2;
+  // Ids of the batch the server does not hold, in the encodings of
+  // BlobBatch. Set on the last chunk only.
+  bytes missing_blob_oids = 3;
+  bytes missing_lfs_ids = 4;
+  // The last chunk of this batch.
+  bool last = 5;
+}
+
+enum SegmentMode {
+  SEGMENT_MODE_UNSPECIFIED = 0;
+  // The frames reachable from the root and from no have root, in path
+  // order.
+  SEGMENT_MODE_DELTA = 1;
+  // Every frame reachable from the root, in path order: for a node with
+  // an empty store. The same stream as DELTA with no have roots.
+  SEGMENT_MODE_CHECKPOINT = 2;
+}
+
+message GetSegmentsRequest {
+  string repository = 1;
+  // 20 bytes.
+  bytes root_tree = 2;
+  // As in GetTreesRequest; ignored in CHECKPOINT mode.
+  bytes have_roots = 3;
+  SegmentMode mode = 4;
+  // Resume: skip this many bytes of the frame stream. Zero starts a new
+  // transfer.
+  uint64 offset = 5;
+  // Resume: the stream_id of the SegmentsBegin of the transfer that
+  // broke. Empty when offset is zero. The server refuses, with
+  // FAILED_PRECONDITION and the trailer hr-refused: stream, a stream id
+  // it would not produce for this request now (its segments were
+  // rewritten since); the client then starts again at offset zero.
+  bytes stream_id = 6;
+}
+
+message SegmentsBegin {
+  // Names the exact byte stream this transfer is a piece of: equal ids
+  // mean equal bytes at equal offsets. Opaque to the client, at most 64
+  // bytes.
+  bytes stream_id = 1;
+}
+
+message SegmentsDone {
+  // Frames in the whole stream, the skipped part included.
+  uint64 frames = 1;
+  // Bytes in the whole stream, the skipped part included.
+  uint64 bytes = 2;
+}
+
+message SegmentChunk {
+  oneof part {
+    // A piece of the frame stream, about 1 MiB. Pieces are concatenated
+    // and split at frame boundaries, as for BlobChunk.
+    bytes frames = 1;
+    // The last message. A stream that ends without it is incomplete.
+    SegmentsDone done = 2;
+    // The first message, before any frames.
+    SegmentsBegin begin = 3;
+  }
+}
+
+message LeaseRequest {
+  string repository = 1;
+  // The node's name.
+  string node = 2;
+  // Every record base and pinned commit of the node, 20 bytes each,
+  // concatenated. A commit left out of a renewal is released when its
+  // last grant runs out.
+  bytes commits = 3;
+  uint64 duration_secs = 4;
+}
+
+enum LeaseState {
+  LEASE_STATE_UNSPECIFIED = 0;
+  // Kept until kept_until_unix_secs: the commit, its trees, blobs and
+  // history.
+  LEASE_STATE_GRANTED = 1;
+  // The server does not have the commit. A worktree on it cannot be
+  // attached on another node.
+  LEASE_STATE_UNKNOWN_COMMIT = 2;
+}
+
+message LeaseGrant {
+  bytes commit = 1;
+  LeaseState state = 2;
+  uint64 kept_until_unix_secs = 3;
+}
+
+message LeaseResponse {
+  // One grant per requested commit, in request order.
+  repeated LeaseGrant grants = 1;
+}

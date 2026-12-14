@@ -1,0 +1,30 @@
+[package]
+name = "hr-index"
+description = "Native reader and writer for the git index file, checked byte for byte against stock git."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_index"
+path = "src/lib.rs"
+
+[dependencies]
+# Object ids, modes, path rules and the index stat words (the stat contract).
+hr-core = { path = "../hr-core" }
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# SHA-1 of the index trailer, which the reader checks on every file that
+# carries one, and of the EOIE extension. Pure Rust with run-time detection
+# of the x86 SHA and ARMv8 SHA1 instructions, so no C compiler. The same
+# version hr-store declares.
+sha1 = { version = "0.11", default-features = false }
+
+[dev-dependencies]
+# Property tests against reference models (R-TEST-PROPERTIES-OVER-EXAMPLES).
+# Default features are off: no fork or timeout support, so no extra processes.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Stand-in for ripgrep in the harness's own tests, so that they need no
+# ripgrep on the machine: `rg [-j<n>] -l <pattern>`, in the working
+# directory, the gitdir left out. Exit 0 with a match, 1 without.
+pattern=
+for arg in "$@"; do
+    case "$arg" in
+        -j* | -l) ;;
+        *) pattern=$arg ;;
+    esac
+done
+grep -rl --exclude-dir=.git -- "$pattern" . >/dev/null
+status=$?
+[ "$status" -le 1 ] && exit "$status"
+exit 2

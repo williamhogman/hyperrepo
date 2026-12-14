@@ -1,0 +1,34 @@
+[package]
+name = "hr-core"
+description = "Types and rules every hyperrepo crate must agree on: object ids, modes, tree entries, git orderings, LFS pointers and the stat contract."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_core"
+path = "src/lib.rs"
+
+[dependencies]
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# Path hashes are BLAKE3 values (architecture, section 5.2); the inode
+# number is not, see the next dependency.
+# `pure`: a Rust-only build that needs no C compiler. `std`: run-time CPU
+# feature detection on x86.
+blake3 = { version = "1.8", default-features = false, features = ["std", "pure"] }
+# The 60 bits of an inode number are XXH3-64 of the key (ino module): a
+# fraction of the cost of a second BLAKE3 call on a per-file path (the
+# README has the measured figures), and a frozen, specified function.
+# Pure Rust, no dependencies; hr-store uses the same crate for its
+# checksums.
+xxhash-rust = { version = "0.8", default-features = false, features = ["xxh3"] }
+
+[dev-dependencies]
+# Property tests against reference models (R-TEST-PROPERTIES-OVER-EXAMPLES).
+# Default features are off: no fork or timeout support, so no extra processes.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,47 @@
+# The control arm of every wall-clock benchmark: a stock git worktree on
+# a local file system (ext4 on the rig), made and removed by stock git
+# (R-PERF-ALWAYS-A-CONTROL-ARM).
+#
+# A subject is described by shell snippets. Each runs with `sh -c` in
+# the subject's directory, in the hermetic git environment of the
+# harness (no system or user configuration, LFS content as pointers),
+# with:
+#
+#   HR_BENCH_DIR       the subject's own directory; everything it makes
+#                      lives below it
+#   HR_BENCH_SOURCE    the bare source repository; read only
+#   HR_BENCH_BASE      the reference commit of the run (setup, create)
+#   HR_BENCH_COMMIT    the commit to check out (create)
+#   HR_BENCH_WORKTREE  where the worktree must appear (create), or is
+#                      (remove)
+#   HR_BENCH_NAME      the worktree's name, unique in the run
+#
+# `create` is timed from spawn to exit; `remove` likewise, and it must
+# remove a worktree that holds untracked files.
+#
+# The repository borrows the objects of the source through alternates,
+# so the source is never written and a clone costs no disk.
+
+arm = "plain_ext4"
+# Stock git writes every file at creation.
+per_file_create = true
+
+setup = '''
+set -eu
+git clone -q --bare --shared "$HR_BENCH_SOURCE" "$HR_BENCH_DIR/repo.git"
+git -C "$HR_BENCH_DIR/repo.git" config gc.auto 0
+git -C "$HR_BENCH_DIR/repo.git" config maintenance.auto false
+mkdir -p "$HR_BENCH_DIR/wt"
+'''
+
+create = '''
+exec git -C "$HR_BENCH_DIR/repo.git" worktree add -q --detach "$HR_BENCH_WORKTREE" "$HR_BENCH_COMMIT"
+'''
+
+remove = '''
+exec git -C "$HR_BENCH_DIR/repo.git" worktree remove --force "$HR_BENCH_WORKTREE"
+'''
+
+teardown = '''
+rm -rf "$HR_BENCH_DIR/wt" "$HR_BENCH_DIR/repo.git"
+'''

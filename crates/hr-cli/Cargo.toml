@@ -1,0 +1,32 @@
+[package]
+name = "hr-cli"
+description = "The hr command: create, remove, list, status, fork, attach, detach, eject, salvage, doctor, prefetch, stats, hello and holder-args. Talks to the agent over its socket; status, eject and salvage run in the caller's process with no agent."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hr"
+path = "src/main.rs"
+
+[dependencies]
+# Identities, the error taxonomy and exit codes, layout.
+hr-common = { path = "../hr-common" }
+# Configuration, the agent's control messages and client.
+hr-api = { path = "../hr-api" }
+# The no-agent commands: eject, salvage and the record lookup they
+# need. The CLI does not link the agent, the store writer, the network
+# client or a runtime (R-ENG-DEPENDENCY-WALLS).
+hr-worktree = { path = "../hr-worktree" }
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# `--json` output.
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,96 @@
+# The dependency walls of the workspace (R-ENG-DEPENDENCY-WALLS), as data.
+# `tests/walls.rs` checks every row against `cargo metadata` for Linux on
+# arm64 and x86_64 and for the host, in `cargo test --workspace`.
+#
+# For each crate:
+#   may    workspace crates it may name as a normal or build dependency.
+#          Anything else is forbidden.
+#   never  crates, of the workspace or not, that it must not link: they
+#          must not appear in the closure of its normal dependencies.
+#   dev    workspace crates it may name as a dev-dependency, beside those
+#          in `may`.
+#
+# A binary is checked through its package: a package whose binary needs a
+# smaller closure than its library is cut in two crates, as hr-fuse was
+# cut from hr-snapfs for hr-holder.
+#
+# docs/design/02-crates-and-interfaces.md, section 2.2, explains each row.
+
+[hr-core]
+may = []
+
+[hr-store]
+may = ["hr-core"]
+
+[hr-index]
+may = ["hr-core"]
+
+[hr-ingest]
+may = ["hr-core", "hr-store"]
+
+[hr-oracle]
+may = []
+
+[hr-common]
+may = ["hr-core"]
+never = ["serde", "tokio", "tonic", "libc"]
+
+[hr-api]
+may = ["hr-core", "hr-common"]
+never = ["tokio", "tonic", "libc"]
+
+[hr-proto]
+may = ["hr-core"]
+
+[hr-fuse]
+may = ["hr-common"]
+never = ["hr-store", "hr-api", "serde", "serde_json", "toml", "tokio", "tonic", "zstd-sys", "anyhow"]
+
+[hr-fetch]
+may = ["hr-core", "hr-store", "hr-common", "hr-api", "hr-proto"]
+never = ["hr-fuse", "hr-track", "hr-worktree", "gix"]
+dev = ["hr-ingest", "hr-testkit"]
+
+[hr-snapfs]
+may = ["hr-core", "hr-store", "hr-common", "hr-api", "hr-fuse", "hr-fetch"]
+never = ["hr-track", "hr-worktree", "hr-ingest", "gix", "fuser"]
+dev = ["hr-testkit"]
+
+[hr-track]
+may = ["hr-core", "hr-common"]
+never = ["serde", "tokio", "tonic"]
+dev = ["hr-testkit"]
+
+[hr-worktree]
+may = ["hr-core", "hr-store", "hr-index", "hr-common", "hr-api", "hr-track"]
+never = ["hr-fetch", "hr-proto", "hr-fuse", "tokio", "tonic", "gix"]
+dev = ["hr-testkit"]
+
+[hyperrepod]
+may = ["hr-core", "hr-store", "hr-common", "hr-api", "hr-track", "hr-worktree", "hr-fetch"]
+never = ["hr-snapfs", "hr-fuse", "hr-server", "hr-ingest", "gix"]
+dev = ["hr-testkit"]
+
+[hr-cli]
+may = ["hr-common", "hr-api", "hr-worktree"]
+never = ["hyperrepod", "hr-fetch", "hr-proto", "hr-snapfs", "hr-fuse", "tokio", "tonic"]
+dev = ["hr-testkit"]
+
+[hr-fsmonitor]
+may = ["hr-common"]
+never = ["serde", "tokio", "tonic", "libc"]
+
+[hr-server]
+may = ["hr-core", "hr-store", "hr-ingest", "hr-common", "hr-api", "hr-proto"]
+never = ["hr-fuse", "hr-snapfs", "hr-track", "hr-worktree", "hr-fetch"]
+dev = ["hr-testkit"]
+
+# hr-oracle is allowed for its trace2 reducer only: four budgets and one
+# invariant are trace2 counts, and the reducer has one home.
+[hr-bench]
+may = ["hr-common", "hr-api", "hr-oracle"]
+never = ["hr-store", "hr-fetch", "hr-snapfs", "hr-worktree", "hyperrepod", "tokio", "tonic"]
+dev = ["hr-testkit"]
+
+[hr-testkit]
+may = ["hr-oracle"]

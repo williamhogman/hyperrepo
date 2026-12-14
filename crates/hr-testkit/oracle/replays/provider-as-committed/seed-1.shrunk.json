@@ -1,0 +1,41 @@
+{
+  "format": 2,
+  "source": "/var/lib/hyperrepo/check-oracle/fixture-1-2790558",
+  "commit": "main",
+  "subject": {
+    "kind": "command",
+    "create": "set -eu\nhr-oracle-stack start\n# Local refs: the oracle compares them with the plain twin's. Objects are\n# already reachable through the node mirror, so this fetch copies refs.\ngit --git-dir=\"$HR_VOLUME/.hyperrepo/repo.git\" fetch -q \"$HR_ORACLE_SOURCE\" \\\n    '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'\nif git --git-dir=\"$HR_ORACLE_SOURCE\" show-ref -q --verify \"refs/heads/$HR_ORACLE_COMMIT\"; then\n    hr --config \"$HR_CONFIG\" create --base \"refs/heads/$HR_ORACLE_COMMIT\" \\\n        --branch \"$HR_ORACLE_COMMIT\" --link \"$HR_ORACLE_WORKTREE\"\nelse\n    hr --config \"$HR_CONFIG\" create --base \"$HR_ORACLE_COMMIT\" \\\n        --link \"$HR_ORACLE_WORKTREE\"\nfi\n",
+    "remove": "set -u\ncd /\nhr-oracle-stack start\nhr --config \"$HR_CONFIG\" remove --force \"$HR_ORACLE_WORKTREE\"\nhr-oracle-stack stop\n",
+    "env": {
+      "HR_CONFIG": "${HR_ORACLE_SCRATCH}/config.toml",
+      "HR_VOLUME": "${HR_ORACLE_SCRATCH}/volume"
+    },
+    "events": {
+      "agent-start": "cd / && hr-oracle-stack start",
+      "agent-stop": "cd / && hr-oracle-stack kill hyperrepod",
+      "audit": "cd / && hr --config \"$HR_CONFIG\" doctor > /dev/null",
+      "drop-caches": "cd / && sync && echo 2 > /proc/sys/vm/drop_caches",
+      "remount": "cd / && hr --config \"$HR_CONFIG\" detach && hr --config \"$HR_CONFIG\" attach",
+      "session-loss": "cd / && hr --config \"$HR_CONFIG\" detach && hr-oracle-stack kill hr-holder && hr-oracle-stack start && hr --config \"$HR_CONFIG\" attach",
+      "snapfs-kill": "cd / && hr-oracle-stack kill snapfs && hr-oracle-stack start"
+    }
+  },
+  "seed": 1,
+  "profile": "all",
+  "observe_every": 1,
+  "excluded_roots": [],
+  "ignored_ref_prefixes": [
+    "refs/remotes/origin/"
+  ],
+  "content": "full",
+  "index_stat": "initial",
+  "settle": true,
+  "shrunk_from": 0,
+  "divergence": {
+    "step": 0,
+    "op": null,
+    "record": "refs",
+    "detail": "output differs:\n  only in reference (1):\n    HEAD 3588e96a537a69b73262a0573ad7df880e368a3b commit refs/heads/main\n  only in subject (1):\n    HEAD 3588e96a537a69b73262a0573ad7df880e368a3b commit \n"
+  },
+  "ops": []
+}

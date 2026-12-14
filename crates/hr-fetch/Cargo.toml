@@ -1,0 +1,53 @@
+[package]
+name = "hr-fetch"
+description = "The node-side client of hyperrepo-server: closure deltas, blob miss batching with neighbour sets, bulk prefetch, verification and insertion into hr-store, parking of waiters, bounded waits and fail-closed errors."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_fetch"
+path = "src/lib.rs"
+
+[dependencies]
+# Object ids and content ids.
+hr-core = { path = "../hr-core" }
+# The destination of everything fetched, and the verifier of it.
+hr-store = { path = "../hr-store" }
+# The error taxonomy, counters and the durable file rules of `roots`.
+hr-common = { path = "../hr-common" }
+# The fetch and endpoint sections of the configuration, and events.
+hr-api = { path = "../hr-api" }
+# The wire schema and generated client, used only by the `grpc` module.
+hr-proto = { path = "../hr-proto" }
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# The `fields` of an event are JSON values (`hr_api::event::Event`).
+serde_json.workspace = true
+# The set of complete roots is read without a lock on every lookup of a
+# commit directory. hr-store swaps its snapshots with the same crate.
+arc-swap = "1"
+# The gRPC channel of the `grpc` module. Client transport only.
+tonic = { version = "0.14", default-features = false, features = ["channel", "codegen"] }
+# The runtime the gRPC channel needs. It lives inside `GrpcUpstream`,
+# behind a blocking facade; no caller of this crate is async. Two worker
+# threads carry at most four blob streams and one ref watch.
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "time", "sync", "net"] }
+
+[dev-dependencies]
+# The neighbour planner against its model (R-TEST-PROPERTIES-OVER-EXAMPLES).
+# Default features are off: no fork or timeout support, so no extra processes.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+# The loopback server of tests/grpc.rs: the server half of the transport.
+tonic = { version = "0.14", default-features = false, features = ["codegen", "transport", "router"] }
+
+# Fills the fixture server's stores as hyperrepo-server would
+# (tests/support). Not a normal dependency: the node never ingests.
+hr-ingest = { path = "../hr-ingest" }
+# The seeded fixture generator, the hermetic git environment and the
+# temporary directory.
+hr-testkit = { path = "../hr-testkit" }
+
+[lints]
+workspace = true

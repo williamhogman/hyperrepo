@@ -1,0 +1,28 @@
+[package]
+name = "hr-api"
+description = "The typed, serialized contracts of a node: the configuration file, the JSON control messages of the agent and snapfs sockets, and the structured event schema."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_api"
+path = "src/lib.rs"
+
+[dependencies]
+# Object ids in messages.
+hr-core = { path = "../hr-core" }
+# Identities, the error taxonomy, the control frame and counter names.
+hr-common = { path = "../hr-common" }
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# Derives for the configuration, control messages and events.
+serde.workspace = true
+# Control messages and events are JSON.
+serde_json.workspace = true
+# The configuration file is TOML.
+toml.workspace = true
+
+[lints]
+workspace = true

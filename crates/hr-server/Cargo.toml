@@ -1,0 +1,53 @@
+[package]
+name = "hr-server"
+description = "hyperrepo-server: keeps a bare mirror fresh with stock git, ingests commits into an hr-store, and serves the batch-only gRPC protocol with ref watch and leases."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hyperrepo-server"
+path = "src/main.rs"
+
+[dependencies]
+# Object ids and content ids.
+hr-core = { path = "../hr-core" }
+# The server store: the same two forms as on a node.
+hr-store = { path = "../hr-store" }
+# Git objects to tree records and blob frames.
+hr-ingest = { path = "../hr-ingest" }
+# The error taxonomy, counters and durable file rules.
+hr-common = { path = "../hr-common" }
+# The service section of the configuration, and events.
+hr-api = { path = "../hr-api" }
+# The wire schema and the generated server trait.
+hr-proto = { path = "../hr-proto" }
+# The stream id of a segment transfer: a hash of the request and of the
+# segments it is cut from. Already in the tree through hr-core, with the
+# same features.
+blake3 = { version = "1.8", default-features = false, features = ["std", "pure"] }
+# The values of an event's `fields` (hr_api::Event).
+serde_json.workspace = true
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+# Error context in the binary.
+anyhow.workspace = true
+# The gRPC server. `transport` is the HTTP/2 server and `router` routes
+# calls to the service; only this crate enables them.
+tonic = { version = "0.14", default-features = false, features = ["codegen", "transport", "router"] }
+# The runtime of the gRPC server: many concurrent streams to many nodes
+# is where an async runtime pays (design document, section 11).
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "net", "time", "sync", "signal"] }
+
+[dev-dependencies]
+# Fixture repositories, the hermetic git environment and temporary
+# directories for the loopback tests.
+hr-testkit = { path = "../hr-testkit" }
+
+[lints]
+workspace = true

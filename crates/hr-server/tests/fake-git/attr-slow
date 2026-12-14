@@ -1,0 +1,9 @@
+#!/bin/sh
+# Plays stock git for the tests of hr-server, except that it takes five
+# seconds longer to answer `check-attr`.
+for arg in "$@"; do
+    if [ "$arg" = check-attr ]; then
+        sleep 5
+    fi
+done
+exec git "$@"

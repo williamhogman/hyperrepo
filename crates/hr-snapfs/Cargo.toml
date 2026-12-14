@@ -1,0 +1,51 @@
+[package]
+name = "hr-snapfs"
+description = "snapfs: the request core that answers FUSE requests from hr-store, the node table, and the daemon that joins them to the node store writer and the fetch client and serves the snapfs control socket."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hr_snapfs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "snapfs"
+path = "src/main.rs"
+
+[dependencies]
+# Inode derivation and the stat contract: the one source of every clean
+# stat value.
+hr-core = { path = "../hr-core" }
+# Tree records and blob frames, read through mmap.
+hr-store = { path = "../hr-store" }
+# Views, counters, the error taxonomy, layout, durable file rules.
+hr-common = { path = "../hr-common" }
+# The snapfs section of the configuration, the control messages, events.
+hr-api = { path = "../hr-api" }
+# The wire format, the transport, the node table memory, the handover.
+hr-fuse = { path = "../hr-fuse" }
+# The fetcher: the store's only writer, and where a miss goes. The core
+# reaches it only through its two seams (`core::MissHandler`,
+# `core::SnapshotCatalog`); the daemon modules join them.
+hr-fetch = { path = "../hr-fetch" }
+# The node table's in-process index is one Arc that request threads load
+# without a lock and without writing to a shared cache line, and that the
+# insert path replaces when it doubles; std has only RwLock<Arc<_>>. The
+# crate and version hr-store already links. No dependencies.
+arc-swap = "1"
+# Typed error enums (R-ENG-ERRORS-ARE-TYPED-AND-LOUD).
+thiserror.workspace = true
+
+[dev-dependencies]
+# Privilege detection and mount cleanup for the tests that mount the core
+# on the Linux VM (`tests/mount.rs`).
+hr-testkit = { path = "../hr-testkit" }
+# The control tests check the JSON of a request against its event name
+# and write a configuration file for the daemon they start. Both crates
+# are linked already, through hr-api.
+serde_json.workspace = true
+
+[lints]
+workspace = true

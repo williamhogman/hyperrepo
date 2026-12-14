@@ -1,0 +1,62 @@
+# A sample in the schema of bench/budgets.toml, for the reader's tests,
+# with the machine-readable `check` tables the gate needs. The ids and
+# numbers here are made up: real budgets live in bench/budgets.toml only.
+
+[budget.B-SAMPLE-ROUNDTRIPS]
+metric = "Daemon requests in a warm crawl"
+threshold = "none for rg and one for find, max"
+percentile = "max"
+unit = "requests per pass"
+workload = "A warm mount"
+tier = "every-change"
+state = "enforced"
+basis = "Sample"
+gate = "hr-bench gate"
+
+[[budget.B-SAMPLE-ROUNDTRIPS.check]]
+metric = "snapfs.roundtrips"
+workload = "rg-warm"
+max = 0
+
+[[budget.B-SAMPLE-ROUNDTRIPS.check]]
+metric = "snapfs.roundtrips"
+workload = "find-warm"
+max = 1
+
+[budget.B-SAMPLE-NET]
+metric = "Network requests during create"
+threshold = "none, max"
+workload = "Create at a commit on the node"
+tier = "every-change"
+state = "target"
+basis = "Sample"
+
+[[budget.B-SAMPLE-NET.check]]
+metric = "create.net_requests"
+workload = "create-warm"
+max = 0
+
+[budget.B-SAMPLE-LATENCY]
+metric = "Creation latency"
+threshold = "a median and a tail"
+percentile = "p50, p99"
+unit = "ms"
+workload = "Template present"
+tier = "on-demand"
+state = "target"
+basis = "Sample"
+control = "plain ext4"
+
+[[budget.B-SAMPLE-LATENCY.check]]
+metric = "create.wall_ms"
+workload = "create-warm"
+p50 = 3.0
+p99 = 11.0
+
+[budget.B-SAMPLE-PROSE]
+metric = "Something nobody can count yet"
+threshold = "small"
+workload = "Unknown"
+tier = "every-change"
+state = "target"
+basis = "Sample"

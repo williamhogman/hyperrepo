@@ -1,0 +1,20 @@
+[package]
+name = "hr-fsmonitor"
+description = "The core.fsmonitor hook: version and token in, the agent's answer out. Tiny: no runtime, no serialization framework."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "hr-fsmonitor"
+path = "src/main.rs"
+
+[dependencies]
+# The control frame and the hook query. The only dependency: the hook
+# runs on every `git status` and must start in well under a millisecond
+# (R-ENG-DEPENDENCY-WALLS).
+hr-common = { path = "../hr-common" }
+
+[lints]
+workspace = true
